@@ -10,6 +10,7 @@ import healthRouter from './routes/health.js';
 import usersRouter from './routes/users.js';
 import accessRouter from './routes/access.js';
 import mediaRoutes from './routes/mediaRoutes.js';
+import contentCardRoutes from './routes/contentCardRoutes.js';
 import notificationsRouter from './routes/notifications.js';
 
 import { errorHandler } from './middleware/errorHandler.js';
@@ -38,6 +39,7 @@ app.use(async (req, res, next) => {
 app.use('/api/users', usersRouter);
 app.use('/api/access', accessRouter);
 app.use('/api/media', mediaRoutes);
+app.use('/api/content-cards', contentCardRoutes);
 app.use('/api/notifications', notificationsRouter);
 
 // Error handler

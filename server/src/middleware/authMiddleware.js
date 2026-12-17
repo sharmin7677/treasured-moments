@@ -113,3 +113,58 @@ export async function requireAdmin(req, res, next) {
   }
 }
 
+// ============================================================
+// REQUIRE APPROVED CONTENT ACCESS
+// ============================================================
+
+export async function requireApprovedAccess(req, res, next) {
+  try {
+    if (!req.firebaseUser?.uid) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Authentication required',
+      })
+    }
+
+    const db = getDb()
+
+    const user = await db.collection('users').findOne(
+      {
+        firebaseUid: req.firebaseUser.uid,
+      },
+      {
+        projection: {
+          _id: 0,
+          firebaseUid: 1,
+          role: 1,
+          accessStatus: 1,
+        },
+      }
+    )
+
+    if (
+      !user ||
+      (user.role !== 'admin' &&
+        user.accessStatus !== 'approved')
+    ) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Approved access is required',
+      })
+    }
+
+    req.currentUser = user
+    next()
+  } catch (error) {
+    console.error(
+      '❌ Approved-access verification failed:',
+      error.message
+    )
+
+    return res.status(500).json({
+      status: 'error',
+      message: 'Failed to verify content access',
+    })
+  }
+}
+

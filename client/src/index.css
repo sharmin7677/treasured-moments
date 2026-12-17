@@ -474,3 +474,220 @@ code {
   box-shadow:
     0 10px 30px rgba(0, 0, 0, 0.25);
 }
+
+/* ============================================================
+   REUSABLE IMAGE-CARD ENVELOPE
+   ============================================================ */
+
+.envelope-scene {
+  position: relative;
+  display: flex;
+  height: 270px;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  perspective: 1000px;
+  transition: height 700ms ease;
+}
+
+.envelope-scene.is-open {
+  height: min(74vh, 860px);
+  min-height: 340px;
+}
+
+.envelope-shadow {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  width: min(78%, 340px);
+  height: 18px;
+  border-radius: 9999px;
+  background: rgba(48, 39, 45, 0.16);
+  filter: blur(9px);
+  transform: translateX(-50%);
+}
+
+.envelope-body {
+  position: absolute;
+  z-index: 2;
+  bottom: 28px;
+  width: min(86%, 360px);
+  height: 176px;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-soft);
+  box-shadow: 0 12px 28px rgba(62, 49, 55, 0.12);
+}
+
+.envelope-flap {
+  position: absolute;
+  z-index: 4;
+  inset: -1px -1px auto;
+  height: 104px;
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  background: var(--surface-alt);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  backface-visibility: hidden;
+  transition: transform 650ms ease;
+}
+
+.envelope-pocket {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--surface-soft);
+  clip-path: polygon(0 0, 50% 57%, 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope-open-button {
+  position: absolute;
+  z-index: 5;
+  bottom: 82px;
+  left: 50%;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
+  padding: 12px 24px;
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(62, 49, 55, 0.1);
+  transform: translateX(-50%);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.envelope-open-button:hover {
+  transform: translate(-50%, -2px);
+}
+
+.envelope-open-button:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 3px;
+}
+
+.envelope-card {
+  position: absolute;
+  z-index: 1;
+  bottom: 46px;
+  left: 50%;
+  width: min(92%, 700px);
+  max-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 0;
+  opacity: 0;
+  box-shadow: 0 14px 36px rgba(62, 49, 55, 0.15);
+  transform: translate(-50%, 90px) scale(0.82);
+  transition:
+    max-height 750ms ease,
+    opacity 450ms ease,
+    transform 750ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.envelope-scene.is-open .envelope-flap {
+  transform: rotateX(180deg);
+}
+
+.envelope-scene.is-open .envelope-card {
+  z-index: 5;
+  bottom: 118px;
+  max-height: calc(74vh - 130px);
+  overflow: auto;
+  padding: 10px;
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.envelope-card-image {
+  display: block;
+  width: 100%;
+  max-height: calc(74vh - 180px);
+  object-fit: contain;
+  transition: opacity 250ms ease;
+}
+
+.envelope-card-image.is-loading {
+  opacity: 0;
+}
+
+.envelope-card-image.is-loaded {
+  opacity: 1;
+  animation: envelope-image-arrive 380ms ease-out both;
+}
+
+.envelope-image-loading,
+.envelope-image-error {
+  display: flex;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: var(--secondary-text);
+  font-size: 14px;
+  text-align: center;
+}
+
+.envelope-image-error {
+  display: block;
+  padding: 32px 20px;
+}
+
+@keyframes envelope-image-arrive {
+  from {
+    opacity: 0.7;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .envelope-scene.is-open {
+    height: min(74svh, 740px);
+    min-height: 320px;
+  }
+
+  .envelope-body {
+    bottom: 18px;
+    width: 90%;
+    height: 148px;
+  }
+
+  .envelope-flap {
+    height: 88px;
+  }
+
+  .envelope-open-button {
+    bottom: 66px;
+  }
+
+  .envelope-scene.is-open .envelope-card {
+    bottom: 102px;
+    max-height: calc(74svh - 112px);
+  }
+
+  .envelope-card-image {
+    max-height: calc(74svh - 160px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope-scene,
+  .envelope-flap,
+  .envelope-open-button,
+  .envelope-card,
+  .envelope-card-image {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

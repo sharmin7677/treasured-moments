@@ -9,6 +9,7 @@ import { getIdToken } from 'firebase/auth'
 import Swal from 'sweetalert2'
 
 import { useAuth } from '../contexts/AuthContext.jsx'
+import ContentCardManager from '../components/ContentCardManager.jsx'
 
 // ============================================================
 // API
@@ -223,6 +224,12 @@ function AdminDashboard() {
       label: 'Overview',
       icon: '⌂',
       section: 'Overview',
+    },
+
+    {
+      label: 'Notes & Joyful Gifts',
+      icon: '✧',
+      section: 'Notes & Joyful Gifts',
     },
 
     {
@@ -3114,6 +3121,10 @@ function AdminDashboard() {
                 </div>
 
               </div>
+            )}
+
+            {activeSection === 'Notes & Joyful Gifts' && (
+              <ContentCardManager user={user} />
             )}
 
             {/* UPLOAD MEMORY */}

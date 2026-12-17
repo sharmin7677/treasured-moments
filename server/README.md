@@ -77,3 +77,49 @@ src/
 - [ ] JWT authentication
 - [ ] Cloudinary integration
 - [ ] Secret Corner feature
+
+## Image-card content
+
+Image cards are stored as metadata in the MongoDB `contentCards`
+collection. The image files remain in Cloudinary. Supported categories are:
+
+- `letters`
+- `wish-cards`
+- `sorry-cards`
+- `quranic-verses`
+- `words-for-you`
+
+Published-content reads require a verified Firebase ID token and an approved
+vault-access status. Upload and management operations require a verified token
+and the database-backed admin role. Uploads accept JPEG, PNG, or WebP images up
+to 10 MB.
+
+### Endpoints
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | `/api/content-cards/published/:category` | Approved authenticated user |
+| GET | `/api/content-cards/admin?category=:category` | Admin |
+| POST | `/api/content-cards` | Admin; multipart fields `image`, `category`, optional `altText`, `isPublished` |
+| PATCH | `/api/content-cards/:id/publication` | Admin; JSON `{ "isPublished": true }` |
+| PUT | `/api/content-cards/:id/image` | Admin; multipart field `image` |
+| POST | `/api/content-cards/:id/retry-cleanup` | Admin |
+| DELETE | `/api/content-cards/:id` | Admin |
+
+The collection and its category/publication index are created automatically
+when the API is first used; no data migration or new environment variables are
+required.
+
+## Firebase Admin credentials
+
+For local development, place the downloaded service-account JSON at
+`server/firebase-service-account.json`. This file is ignored by Git. The server
+can also load a full JSON value from `FIREBASE_SERVICE_ACCOUNT_JSON` or the
+legacy `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and
+`FIREBASE_PRIVATE_KEY` variables.
+
+For Vercel, configure `FIREBASE_SERVICE_ACCOUNT_JSON` as a secure environment
+variable containing the full, valid JSON object. Do not rely on the local JSON
+file in production. The private key may contain real line breaks or escaped
+`\n` sequences; both are normalized by the initializer. If a service-account
+key is pasted into a chat, log, or repository, revoke it and generate a new key.
