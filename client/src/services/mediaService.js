@@ -136,12 +136,14 @@ const getMediaByType = async (
 
 const getMediaByMediaType = async (
   user,
-  mediaType
+  mediaType,
+  signal
 ) => {
   const allowedMediaTypes = [
     'memory',
     'quote',
     'video',
+    'hero',
   ]
 
   const normalizedMediaType =
@@ -155,7 +157,7 @@ const getMediaByMediaType = async (
     )
   ) {
     throw new Error(
-      'Media type must be memory, quote, or video.'
+      'Media type must be memory, quote, video, or hero.'
     )
   }
 
@@ -168,6 +170,7 @@ const getMediaByMediaType = async (
     {
       method: 'GET',
       headers,
+      signal,
     }
   )
 
@@ -353,6 +356,24 @@ const deleteMedia = async (
   return handleResponse(response)
 }
 
+const reorderHeroSlides = async (user, slideIds) => {
+  const headers = {
+    ...(await getAuthHeaders(user)),
+    'Content-Type': 'application/json',
+  }
+
+  const response = await fetch(
+    `${API_URL}/api/media/hero/order`,
+    {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ slideIds }),
+    }
+  )
+
+  return handleResponse(response)
+}
+
 // ============================================================
 // EXPORT
 // ============================================================
@@ -369,6 +390,7 @@ export {
   uploadMedia,
   updateMedia,
   deleteMedia,
+  reorderHeroSlides,
 }
 
 export default {
@@ -383,4 +405,5 @@ export default {
   uploadMedia,
   updateMedia,
   deleteMedia,
+  reorderHeroSlides,
 }

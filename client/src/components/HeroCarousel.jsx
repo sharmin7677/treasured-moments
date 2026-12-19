@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '../contexts/AuthContext.jsx'
+import { getMediaByMediaType } from '../services/mediaService.js'
 import slide1 from '../assets/hero-slide-1.svg'
 import slide2 from '../assets/hero-slide-2.svg'
 import slide3 from '../assets/hero-slide-3.svg'
@@ -36,8 +38,54 @@ const heroSlides = [
 ]
 
 function HeroCarousel() {
+  const { user } = useAuth()
   const [activeIndex, setActiveIndex] = useState(0)
   const [reduceMotion, setReduceMotion] = useState(false)
+  const [managedSlides, setManagedSlides] = useState(null)
+
+  useEffect(() => {
+    if (!user) {
+      setManagedSlides(null)
+      return undefined
+    }
+
+    const controller = new AbortController()
+
+    const loadManagedSlides = async () => {
+      try {
+        const response = await getMediaByMediaType(
+          user,
+          'hero',
+          controller.signal,
+        )
+
+        if (!controller.signal.aborted) {
+          setManagedSlides(
+            Array.isArray(response?.data) ? response.data : [],
+          )
+        }
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          console.error('Managed hero slides could not be loaded:', error)
+          setManagedSlides(null)
+        }
+      }
+    }
+
+    loadManagedSlides()
+    return () => controller.abort()
+  }, [user])
+
+  const slides = managedSlides?.length
+    ? managedSlides.map((slide) => ({
+        eyebrow: 'TREASURED MOMENTS',
+        title: slide.title || 'The moments we treasure',
+        description: slide.description || 'A little moment from our story.',
+        image: slide.url,
+        alt: slide.title || 'A treasured friendship moment',
+        id: slide._id,
+      }))
+    : heroSlides
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -50,10 +98,20 @@ function HeroCarousel() {
   useEffect(() => {
     if (reduceMotion) return undefined
     const interval = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % heroSlides.length)
+      setActiveIndex((current) => (current + 1) % slides.length)
     }, 5000)
     return () => window.clearInterval(interval)
-  }, [reduceMotion])
+  }, [reduceMotion, slides.length])
+
+  useEffect(() => {
+    setActiveIndex((current) => Math.min(current, slides.length - 1))
+  }, [slides.length])
+
+  const moveSlide = (direction) => {
+    setActiveIndex((current) => (
+      (current + direction + slides.length) % slides.length
+    ))
+  }
 
   return (
     <section id="hero" className="relative px-4 py-14 sm:px-6 lg:px-8">
@@ -68,8 +126,8 @@ function HeroCarousel() {
             className="flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ transform: `translateX(-${activeIndex * 100}%)` }}
           >
-            {heroSlides.map((slide) => (
-              <article key={slide.eyebrow} className="min-w-full px-6 py-10 sm:px-8 lg:px-10">
+            {slides.map((slide) => (
+              <article key={slide.id || slide.eyebrow} className="min-w-full px-6 py-10 sm:px-8 lg:px-10">
                 <div className="grid gap-10 lg:grid-cols-[0.48fr_0.52fr] lg:items-center">
                   <div className="flex flex-col justify-center gap-5 text-left">
                     <p className="max-w-max rounded-full bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent-purple)] shadow-sm">
@@ -115,12 +173,28 @@ function HeroCarousel() {
               </article>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => moveSlide(-1)}
+            aria-label="Previous hero slide"
+            className="absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-lg text-[var(--text-h)] shadow-sm transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-purple)]"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={() => moveSlide(1)}
+            aria-label="Next hero slide"
+            className="absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/90 text-lg text-[var(--text-h)] shadow-sm transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-purple)]"
+          >
+            ›
+          </button>
         </div>
 
         <div className="mt-8 flex justify-center gap-2 pb-4">
-          {heroSlides.map((_, index) => (
+          {slides.map((slide, index) => (
             <button
-              key={index}
+              key={slide.id || slide.eyebrow || index}
               type="button"
               aria-label={`Go to slide ${index + 1}`}
               className={`h-3 w-3 rounded-full transition ${index === activeIndex ? 'bg-[var(--accent-purple)]' : 'bg-[var(--border)] hover:bg-[var(--accent-purple)]'}`}

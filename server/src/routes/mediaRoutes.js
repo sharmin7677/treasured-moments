@@ -5,6 +5,7 @@ import {
   getAllMedia,
   getMediaByType,
   getMediaByMediaType,
+  reorderHeroSlides,
   updateMedia,
   deleteMedia,
 } from '../controllers/mediaController.js'
@@ -189,6 +190,13 @@ router.post(
 //
 // Media category/type is not changed here.
 // ============================================================
+
+router.put(
+  '/hero/order',
+  verifyFirebaseToken,
+  requireAdmin,
+  reorderHeroSlides
+)
 
 router.put(
   '/:id',

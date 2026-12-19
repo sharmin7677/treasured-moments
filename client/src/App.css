@@ -120,3 +120,377 @@
     animation: none !important;
   }
 }
+
+/* ============================================================
+   AUTHENTICATED AMBIENCE
+   ============================================================ */
+
+.global-corner-particles {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.corner-particle-cluster {
+  position: absolute;
+  width: 128px;
+  height: 128px;
+}
+
+.corner-particle-cluster.top-left {
+  top: 0;
+  left: 0;
+}
+
+.corner-particle-cluster.top-right {
+  top: 0;
+  right: 0;
+}
+
+.corner-particle-cluster.bottom-left {
+  bottom: 0;
+  left: 0;
+}
+
+.corner-particle-cluster.bottom-right {
+  right: 0;
+  bottom: 0;
+}
+
+.corner-particle {
+  position: absolute;
+  border-radius: 50%;
+  background: #e7a0c3;
+  opacity: 0.32;
+  animation: corner-particle-drift 9s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.corner-particle:nth-child(3n) {
+  background: #c8b3ee;
+}
+
+.corner-particle:nth-child(3n + 1) {
+  background: #fff;
+}
+
+@keyframes corner-particle-drift {
+  0% {
+    transform: translate3d(-3px, 2px, 0);
+    opacity: 0.18;
+  }
+
+  100% {
+    transform: translate3d(5px, -7px, 0);
+    opacity: 0.48;
+  }
+}
+
+.birthday-music-control {
+  position: fixed;
+  z-index: 20;
+  right: 14px;
+  bottom: 14px;
+  border: 1px solid rgba(217, 143, 163, 0.3);
+  border-radius: 999px;
+  background: rgba(255, 249, 244, 0.88);
+  padding: 8px 13px;
+  color: #66515b;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(62, 49, 55, 0.1);
+  backdrop-filter: blur(12px);
+}
+
+.birthday-music-control:hover {
+  background: rgba(255, 241, 245, 0.96);
+}
+
+.birthday-music-control:focus-visible {
+  outline: 2px solid var(--accent-purple);
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   BIRTHDAY PARTICLE HEART AND HANDWRITTEN LETTER
+   ============================================================ */
+
+.birthday-surprise {
+  position: relative;
+  display: flex;
+  min-height: 460px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.75rem;
+  background: #050507;
+  isolation: isolate;
+  transition: min-height 700ms ease;
+}
+
+.birthday-surprise.is-open {
+  min-height: clamp(520px, 78vh, 720px);
+}
+
+.birthday-heart-canvas {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transition: opacity 900ms ease;
+}
+
+.birthday-surprise.is-open .birthday-heart-canvas {
+  opacity: 0.16;
+}
+
+.birthday-tap-prompt {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  transform: translate(-50%, -50%);
+  color: rgba(255, 240, 247, 0.78);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  animation: birthday-prompt-arrive 700ms ease-out both;
+}
+
+.birthday-tap-button {
+  border: 1px solid rgba(255, 202, 225, 0.7);
+  border-radius: 999px;
+  background: rgba(25, 10, 19, 0.76);
+  padding: 12px 24px;
+  color: #fff0f7;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  transition:
+    border-color 200ms ease,
+    background 200ms ease,
+    transform 200ms ease;
+}
+
+.birthday-tap-button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 220, 236, 0.85);
+  background: rgba(52, 27, 41, 0.8);
+}
+
+.birthday-tap-button:focus-visible {
+  outline: 2px solid #f3bdd4;
+  outline-offset: 4px;
+}
+
+.birthday-envelope {
+  position: absolute;
+  z-index: 3;
+  bottom: 28px;
+  left: 50%;
+  width: min(84%, 350px);
+  height: 158px;
+  visibility: hidden;
+  transform: translate(-50%, 45px) scale(0.94);
+  transition:
+    visibility 0s linear 700ms,
+    transform 850ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.birthday-surprise.is-open .birthday-envelope {
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+  transition-delay: 0s;
+}
+
+.birthday-envelope-back {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px solid #d5adbf;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #f8edf1, #e8cfda);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22);
+}
+
+.birthday-envelope-front {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #f4e3eb, #dfc3d0);
+  clip-path: polygon(0 0, 50% 62%, 100% 0, 100% 100%, 0 100%);
+}
+
+.birthday-envelope-flap {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: 92px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(155deg, #f7eaf0, #e7ced9);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  transition: transform 650ms ease;
+}
+
+.birthday-surprise.is-open .birthday-envelope-flap {
+  transform: rotateX(180deg);
+}
+
+.birthday-letter {
+  position: absolute;
+  z-index: 2;
+  right: 5%;
+  bottom: 17px;
+  left: 5%;
+  height: min(58vh, 430px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid #eadbd2;
+  border-radius: 8px 8px 5px 5px;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 29px,
+      rgba(137, 117, 111, 0.1) 30px
+    ),
+    #fffaf3;
+  padding: 15px 18px;
+  opacity: 0;
+  box-shadow: 0 2px 10px rgba(35, 18, 27, 0.15);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  transform: translateY(64%);
+  transition:
+    opacity 650ms ease,
+    transform 900ms cubic-bezier(0.18, 0.7, 0.25, 1);
+}
+
+.birthday-letter.is-visible {
+  opacity: 1;
+  transform: translateY(-34%);
+}
+
+.birthday-letter-message {
+  position: relative;
+  min-height: 100%;
+  margin: 0;
+  color: #55414a;
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: clamp(19px, 2.5vw, 24px);
+  font-weight: 500;
+  line-height: 1.34;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.birthday-letter-message span {
+  color: transparent;
+  transition: color 60ms linear;
+}
+
+.birthday-letter-message span.is-written {
+  color: #55414a;
+}
+
+.birthday-writing-pen {
+  position: absolute;
+  z-index: 2;
+  width: 4px;
+  height: 25px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(to bottom, #b9788f 0 72%, #393038 72% 100%);
+  transform: rotate(38deg);
+  transform-origin: center bottom;
+  transition:
+    left 35ms linear,
+    top 35ms linear;
+}
+
+.birthday-writing-pen::after {
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-top: 5px solid #393038;
+  border-right: 2px solid transparent;
+  border-left: 2px solid transparent;
+  content: '';
+}
+
+.birthday-open-caption {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  color: rgba(255, 240, 247, 0.72);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+@keyframes birthday-prompt-arrive {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .birthday-surprise {
+    min-height: 500px;
+  }
+
+  .birthday-envelope {
+    bottom: 36px;
+    width: 88%;
+  }
+
+  .birthday-letter {
+    height: min(56vh, 360px);
+    padding: 13px 15px;
+  }
+
+  .birthday-surprise.is-open {
+    min-height: clamp(520px, 78vh, 720px);
+  }
+
+  .birthday-letter.is-visible {
+    transform: translateY(-30%);
+  }
+
+  .birthday-letter-message {
+    font-size: 19px;
+    line-height: 1.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corner-particle,
+  .birthday-tap-prompt {
+    animation: none !important;
+  }
+
+  .birthday-heart-canvas {
+    transition-duration: 0.01ms;
+  }
+
+  .birthday-surprise *,
+  .global-corner-particles * {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -20,6 +20,7 @@ import Navbar from './components/Navbar.jsx'
 import AuthStateTest from './components/AuthStateTest.jsx'
 import ProtectedRoute from './routes/ProtectedRoute.jsx'
 import VaultHome from './components/VaultHome.jsx'
+import BirthdayAtmosphere from './components/BirthdayAtmosphere.jsx'
 
 // ============================================================
 // PAGES
@@ -131,6 +132,8 @@ function AppContent() {
       ====================================================== */}
 
       {user && <FloatingEmail />}
+
+      {user && <BirthdayAtmosphere />}
 
       {/* ======================================================
           ROUTES

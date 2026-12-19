@@ -21,6 +21,7 @@ const createMediaDocument = ({
   publicId,
   resourceType,
   mediaType,
+  sortOrder,
   uploadedBy,
 }) => {
   const now = new Date()
@@ -34,6 +35,7 @@ const createMediaDocument = ({
     'photo',
     'quote',
     'video',
+    'hero',
   ]
 
   // ==========================================================
@@ -105,6 +107,7 @@ const createMediaDocument = ({
   //   mediaType → memory
   //   mediaType → photo
   //   mediaType → quote
+  //   mediaType → hero
   // ==========================================================
 
   if (finalResourceType === 'video') {
@@ -172,6 +175,9 @@ const createMediaDocument = ({
     createdAt: now,
 
     updatedAt: now,
+    ...(finalMediaType === 'hero' && Number.isInteger(sortOrder)
+      ? { sortOrder }
+      : {}),
   }
 }
 

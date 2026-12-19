@@ -11,6 +11,8 @@ import FriendshipNotes from './FriendshipNotes.jsx'
 import FutureContentPreview from './FutureContentPreview.jsx'
 import SecretCornerTeaser from './SecretCornerTeaser.jsx'
 import Footer from './Footer.jsx'
+import { LiveBirthdaySurprise } from './BirthdaySurprise.jsx'
+import { useAuth } from '../contexts/AuthContext.jsx'
 
 
 // ============================================================
@@ -235,112 +237,11 @@ function calculateCountdown(target) {
 
 
 // ============================================================
-// BIRTHDAY WISH ENVELOPE
-//
-// Available only on December 25.
-// ============================================================
-
-function BirthdayWishEnvelope({
-  isBirthday,
-}) {
-  if (!isBirthday) {
-    return null
-  }
-
-
-  return (
-    <section className="px-4 pb-14 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
-
-        <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface-soft)] p-6 text-center shadow-sm sm:p-10">
-
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent-purple)]">
-            A little birthday surprise
-          </p>
-
-
-          <h3 className="mt-3 text-3xl font-semibold text-[var(--text-h)]">
-            Happy Birthday 🎂❤️
-          </h3>
-
-
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--secondary-text)]">
-            There is a little birthday wish waiting inside.
-          </p>
-
-
-          {/* ==================================================
-              ENVELOPE
-          =================================================== */}
-
-          <div className="mx-auto mt-8 flex max-w-sm justify-center">
-
-            <div className="relative w-full max-w-[320px]">
-
-              {/* Envelope shadow */}
-
-              <div className="absolute inset-x-5 bottom-0 h-5 rounded-full bg-black/10 blur-md" />
-
-
-              {/* Envelope */}
-
-              <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-md">
-
-                {/* Envelope top flap */}
-
-                <div
-                  className="absolute left-1/2 top-0 z-20 h-0 w-0 -translate-x-1/2 border-l-[155px] border-r-[155px] border-t-[110px] border-l-transparent border-r-transparent border-t-[var(--surface-soft)]"
-                  aria-hidden="true"
-                />
-
-
-                {/* Letter */}
-
-                <div className="relative z-10 mx-7 mt-12 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6">
-
-                  <div className="text-4xl">
-                    💌
-                  </div>
-
-
-                  <p className="mt-3 text-sm font-medium text-[var(--secondary-text)]">
-                    Your birthday wish is waiting...
-                  </p>
-
-
-                  <button
-                    type="button"
-                    className="mt-5 rounded-full bg-[var(--accent-purple)] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:scale-[1.02] hover:opacity-90"
-                  >
-                    Open Your Wish 💜
-                  </button>
-
-                </div>
-
-
-                {/* Envelope bottom */}
-
-                <div className="h-28 bg-[var(--surface-soft)]" />
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-  )
-}
-
-
-// ============================================================
 // VAULT HOME
 // ============================================================
 
 function VaultHome() {
+  const { user } = useAuth()
 
   // ==========================================================
   // FRIENDSHIP COUNTER
@@ -531,84 +432,47 @@ function VaultHome() {
                 BIRTHDAY COUNTDOWN
             =================================================== */}
 
-            <div className="countdown-card h-full rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface-soft)] p-6 shadow-sm">
-
-              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent-purple)]">
-                Birthday Countdown
-              </p>
-
-
-              <h3 className="mt-3 text-2xl font-semibold text-[var(--text-h)]">
-                Next birthday: {nextBirthdayText}
-              </h3>
-
-
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--secondary-text)]">
-                Counting down to December 25 — a special day worth celebrating. 🎂
-              </p>
-
-
-              <div className="mt-6 grid grid-cols-2 gap-3 rounded-[1.75rem] border border-[var(--border)] bg-white/80 p-4 shadow-sm sm:grid-cols-4 sm:divide-x sm:divide-[var(--border)]">
-
-                {[
-                  {
-                    label: 'Days',
-                    value: countdown.days,
-                  },
-                  {
-                    label: 'Hours',
-                    value: countdown.hours,
-                  },
-                  {
-                    label: 'Minutes',
-                    value: countdown.minutes,
-                  },
-                  {
-                    label: 'Seconds',
-                    value: countdown.seconds,
-                  },
-                ].map((item) => (
-
-                  <div
-                    key={item.label}
-                    className="flex flex-col items-center justify-center px-2 py-4 text-center"
-                  >
-
-                    <p className="text-[2.35rem] font-semibold leading-none text-[var(--text-h)] sm:text-[3rem]">
-                      {item.value
-                        .toString()
-                        .padStart(2, '0')}
-                    </p>
-
-
-                    <span className="countdown-label mt-2 text-[11px] uppercase tracking-[0.3em] text-[var(--accent-purple)]">
-                      {item.label}
-                    </span>
-
-                  </div>
-
-                ))}
-
+            {countdown.isToday ? (
+              <LiveBirthdaySurprise user={user} />
+            ) : (
+              <div className="countdown-card h-full rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface-soft)] p-6 shadow-sm">
+                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--accent-purple)]">
+                  Birthday Countdown
+                </p>
+                <h3 className="mt-3 text-2xl font-semibold text-[var(--text-h)]">
+                  Next birthday: {nextBirthdayText}
+                </h3>
+                <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--secondary-text)]">
+                  Counting down to December 25 — a special day worth celebrating. 🎂
+                </p>
+                <div className="mt-6 grid grid-cols-2 gap-3 rounded-[1.75rem] border border-[var(--border)] bg-white/80 p-4 shadow-sm sm:grid-cols-4 sm:divide-x sm:divide-[var(--border)]">
+                  {[
+                    { label: 'Days', value: countdown.days },
+                    { label: 'Hours', value: countdown.hours },
+                    { label: 'Minutes', value: countdown.minutes },
+                    { label: 'Seconds', value: countdown.seconds },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex flex-col items-center justify-center px-2 py-4 text-center"
+                    >
+                      <p className="text-[2.35rem] font-semibold leading-none text-[var(--text-h)] sm:text-[3rem]">
+                        {item.value.toString().padStart(2, '0')}
+                      </p>
+                      <span className="countdown-label mt-2 text-[11px] uppercase tracking-[0.3em] text-[var(--accent-purple)]">
+                        {item.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-
-            </div>
+            )}
 
           </div>
 
         </div>
 
       </section>
-
-
-      {/* ======================================================
-          BIRTHDAY WISH ENVELOPE
-          
-          Appears only on December 25.
-      ====================================================== */}
-
-      <BirthdayWishEnvelope
-        isBirthday={countdown.isToday}
-      />
 
 
       {/* ======================================================

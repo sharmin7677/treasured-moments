@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -10,12 +11,35 @@ import Swal from 'sweetalert2'
 
 import { useAuth } from '../contexts/AuthContext.jsx'
 import ContentCardManager from '../components/ContentCardManager.jsx'
+import BirthdaySurprise from '../components/BirthdaySurprise.jsx'
+import HeroSliderManager from '../components/HeroSliderManager.jsx'
+import {
+  createBirthdayWish,
+  getAdminBirthdayWish,
+  updateBirthdayWish,
+} from '../services/birthdayWishService.js'
 
 // ============================================================
 // API
 // ============================================================
 
 const API_URL = 'https://treasured-moments.vercel.app'
+const MAX_BIRTHDAY_WISH_LENGTH = 5000
+const birthdayWishSegmenter =
+  typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null
+
+const getBirthdayWishCharacters = (message) =>
+  birthdayWishSegmenter
+    ? Array.from(birthdayWishSegmenter.segment(message), ({ segment }) => segment)
+    : Array.from(message)
+
+const countBirthdayWishCharacters = (message) =>
+  getBirthdayWishCharacters(message).length
+
+const limitBirthdayWishCharacters = (message) =>
+  getBirthdayWishCharacters(message).slice(0, MAX_BIRTHDAY_WISH_LENGTH).join('')
 
 // ============================================================
 // FILE SIZE LIMITS
@@ -100,6 +124,164 @@ function getMediaTypeLabel(mediaType) {
 
 function AdminDashboard() {
   const { user } = useAuth()
+
+  const [savedBirthdayWish, setSavedBirthdayWish] = useState('')
+  const [birthdayWishDraft, setBirthdayWishDraft] = useState('')
+  const [birthdayWishFile, setBirthdayWishFile] = useState('')
+  const [birthdayWishLoading, setBirthdayWishLoading] = useState(true)
+  const [birthdayWishSaving, setBirthdayWishSaving] = useState(false)
+  const [birthdayWishError, setBirthdayWishError] = useState('')
+  const [birthdayWishNotice, setBirthdayWishNotice] = useState('')
+  const [birthdayPreviewWish, setBirthdayPreviewWish] = useState('')
+  const [birthdayPreviewRun, setBirthdayPreviewRun] = useState(0)
+  const [birthdayPreviewLoading, setBirthdayPreviewLoading] = useState(false)
+  const birthdayWishFileRef = useRef(null)
+
+  const loadBirthdayWish = useCallback(async (signal) => {
+    try {
+      setBirthdayWishLoading(true)
+      setBirthdayWishError('')
+      const response = await getAdminBirthdayWish(user, signal)
+      const message = response?.data?.message || ''
+      setSavedBirthdayWish(message)
+      setBirthdayWishDraft(message)
+      return message
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        console.error('Birthday wish loading failed:', error)
+        setBirthdayWishError(
+          error.message || 'Could not load the saved birthday wish.',
+        )
+      }
+      return null
+    } finally {
+      if (!signal?.aborted) {
+        setBirthdayWishLoading(false)
+      }
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) return undefined
+
+    const controller = new AbortController()
+    loadBirthdayWish(controller.signal)
+
+    return () => controller.abort()
+  }, [loadBirthdayWish, user])
+
+  const persistBirthdayWish = async (message, action) => {
+    const wishMessage = typeof message === 'string' ? message : ''
+
+    if (!wishMessage.trim()) {
+      setBirthdayWishError('Write or upload a birthday wish before saving.')
+      return
+    }
+
+    if (countBirthdayWishCharacters(wishMessage) > MAX_BIRTHDAY_WISH_LENGTH) {
+      setBirthdayWishError('Birthday wishes cannot exceed 5,000 characters.')
+      return
+    }
+
+    setBirthdayWishSaving(true)
+    setBirthdayWishError('')
+    setBirthdayWishNotice('')
+
+    try {
+      const response =
+        action === 'save'
+          ? await createBirthdayWish(user, wishMessage)
+          : await updateBirthdayWish(user, wishMessage)
+      const savedMessage = response?.data?.message || wishMessage
+
+      setSavedBirthdayWish(savedMessage)
+      setBirthdayWishDraft(savedMessage)
+      setBirthdayWishFile('')
+      setBirthdayPreviewRun(0)
+      setBirthdayWishNotice('Birthday wish saved successfully.')
+
+      if (birthdayWishFileRef.current) {
+        birthdayWishFileRef.current.value = ''
+      }
+    } catch (error) {
+      console.error('Birthday wish save failed:', error)
+      setBirthdayWishError(
+        error.message || 'Could not save the birthday wish.',
+      )
+    } finally {
+      setBirthdayWishSaving(false)
+    }
+  }
+
+  const handleBirthdayWishFile = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setBirthdayWishFile('')
+    setBirthdayWishError('')
+
+    if (!file.name.toLowerCase().endsWith('.txt')) {
+      setBirthdayWishError('Choose a plain .txt file.')
+      return
+    }
+
+    if (file.size > 100 * 1024) {
+      setBirthdayWishError('The .txt file must be smaller than 100 KB.')
+      return
+    }
+
+    try {
+      const message = (await file.text()).replace(/\r\n?/g, '\n')
+
+      if (!message.trim()) {
+        throw new Error('The selected .txt file is empty.')
+      }
+
+      if (countBirthdayWishCharacters(message) > MAX_BIRTHDAY_WISH_LENGTH) {
+        throw new Error('Birthday wishes cannot exceed 5,000 characters.')
+      }
+
+      setBirthdayWishDraft(message)
+      setBirthdayWishFile(message)
+      setBirthdayWishError('')
+      setBirthdayWishNotice('Text file loaded. Select Replace to save it.')
+    } catch (error) {
+      setBirthdayWishFile('')
+      setBirthdayWishError(error.message || 'Could not read the .txt file.')
+    }
+  }
+
+  const handleBirthdayPreview = async () => {
+    setBirthdayPreviewLoading(true)
+    setBirthdayWishError('')
+    setBirthdayPreviewRun(0)
+
+    try {
+      const response = await getAdminBirthdayWish(user)
+      const latestWish = response?.data?.message || ''
+
+      setSavedBirthdayWish(latestWish)
+      setBirthdayWishDraft(latestWish)
+
+      if (!latestWish.trim()) {
+        setBirthdayWishError(
+          'No birthday wish has been saved yet. Save a wish before previewing.',
+        )
+        return
+      }
+
+      setBirthdayPreviewWish(latestWish)
+      setBirthdayPreviewRun((run) => run + 1)
+    } catch (error) {
+      console.error('Birthday preview could not load the latest wish:', error)
+      setBirthdayWishError(
+        error.message || 'Could not load the latest birthday wish.',
+      )
+    } finally {
+      setBirthdayPreviewLoading(false)
+    }
+  }
 
   // ==========================================================
   // ACTIVE SECTION
@@ -230,6 +412,18 @@ function AdminDashboard() {
       label: 'Notes & Joyful Gifts',
       icon: '✧',
       section: 'Notes & Joyful Gifts',
+    },
+
+    {
+      label: 'Birthday Wish Manager',
+      icon: '♡',
+      section: 'Birthday Wish Manager',
+    },
+
+    {
+      label: 'Hero Slider Manager',
+      icon: '▧',
+      section: 'Hero Slider Manager',
     },
 
     {
@@ -3125,6 +3319,158 @@ function AdminDashboard() {
 
             {activeSection === 'Notes & Joyful Gifts' && (
               <ContentCardManager user={user} />
+            )}
+
+            {activeSection === 'Birthday Wish Manager' && (
+              <div className="space-y-6">
+                <div className="rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-sm sm:p-8">
+                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--accent-purple)]">
+                    Admin section
+                  </p>
+                  <h2 className="mt-3 font-serif text-3xl font-semibold text-[var(--text-h)]">
+                    Birthday Wish Manager
+                  </h2>
+                  <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--secondary-text)]">
+                    Save the message shown in the Birthday Countdown surprise.
+                    Only approved vault members can view it after the birthday
+                    countdown expires.
+                  </p>
+
+                  {birthdayWishLoading ? (
+                    <p className="mt-6 text-sm text-[var(--secondary-text)]" role="status">
+                      Loading saved birthday wish...
+                    </p>
+                  ) : !savedBirthdayWish ? (
+                    <p className="mt-6 rounded-xl border border-[var(--accent-gold)]/30 bg-[var(--surface-soft)] p-4 text-sm text-[var(--text)]" role="status">
+                      No birthday wish has been saved yet. Add one below before
+                      previewing the surprise.
+                    </p>
+                  ) : (
+                    <p className="mt-6 text-sm text-[var(--secondary-text)]" role="status">
+                      A birthday wish is saved. Edit it below and select Update
+                      to change the live message.
+                    </p>
+                  )}
+
+                  <label
+                    htmlFor="birthday-wish-editor"
+                    className="mt-6 block text-sm font-semibold text-[var(--text-h)]"
+                  >
+                    Birthday wish
+                  </label>
+                  <textarea
+                    id="birthday-wish-editor"
+                    value={birthdayWishDraft}
+                    onChange={(event) => {
+                      setBirthdayWishDraft(
+                        limitBirthdayWishCharacters(event.target.value),
+                      )
+                      setBirthdayWishNotice('')
+                      setBirthdayWishError('')
+                    }}
+                    rows={8}
+                    className="mt-2 w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--surface-soft)] px-4 py-3 text-sm leading-6 text-[var(--text)] outline-none transition focus:border-[var(--accent-purple)] focus:ring-2 focus:ring-[var(--accent-purple)]/20"
+                    aria-describedby="birthday-wish-help"
+                  />
+                  <p id="birthday-wish-help" className="mt-2 text-xs text-[var(--secondary-text)]">
+                    Up to 5,000 characters. Line breaks are preserved in the
+                    handwritten letter.
+                  </p>
+                  <p className="mt-1 text-right text-xs text-[var(--secondary-text)]">
+                    {countBirthdayWishCharacters(birthdayWishDraft)}/5000 Characters
+                  </p>
+
+                  <label
+                    htmlFor="birthday-wish-file"
+                    className="mt-5 block text-sm font-semibold text-[var(--text-h)]"
+                  >
+                    Optional .txt file
+                  </label>
+                  <input
+                    ref={birthdayWishFileRef}
+                    id="birthday-wish-file"
+                    type="file"
+                    accept=".txt,text/plain"
+                    onChange={handleBirthdayWishFile}
+                    className="mt-2 block w-full text-sm text-[var(--secondary-text)] file:mr-3 file:rounded-full file:border file:border-[var(--border)] file:bg-[var(--surface-soft)] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[var(--text-h)]"
+                  />
+
+                  {birthdayWishError && (
+                    <p className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                      {birthdayWishError}
+                    </p>
+                  )}
+                  {birthdayWishNotice && (
+                    <p className="mt-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800" role="status">
+                      {birthdayWishNotice}
+                    </p>
+                  )}
+
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => persistBirthdayWish(birthdayWishDraft, 'save')}
+                      disabled={birthdayWishSaving || birthdayWishLoading || Boolean(savedBirthdayWish)}
+                      className="rounded-full bg-[var(--accent-purple)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {birthdayWishSaving && !savedBirthdayWish ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => persistBirthdayWish(birthdayWishDraft, 'update')}
+                      disabled={birthdayWishSaving || birthdayWishLoading || !savedBirthdayWish}
+                      className="rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-5 py-2.5 text-sm font-semibold text-[var(--text-h)] transition hover:bg-[var(--surface-alt)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {birthdayWishSaving && savedBirthdayWish ? 'Updating...' : 'Update'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        persistBirthdayWish(
+                          birthdayWishFile,
+                          savedBirthdayWish ? 'update' : 'save',
+                        )
+                      }
+                      disabled={birthdayWishSaving || !birthdayWishFile}
+                      className="rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-5 py-2.5 text-sm font-semibold text-[var(--text-h)] transition hover:bg-[var(--surface-alt)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Replace with .txt
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleBirthdayPreview}
+                      disabled={
+                        birthdayWishLoading ||
+                        birthdayPreviewLoading ||
+                        !savedBirthdayWish
+                      }
+                      className="rounded-full border border-pink-200 bg-pink-50 px-5 py-2.5 text-sm font-semibold text-pink-800 transition hover:bg-pink-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {birthdayPreviewLoading
+                        ? 'Loading latest wish...'
+                        : birthdayPreviewRun
+                          ? 'Restart Preview'
+                          : 'Preview Birthday Surprise'}
+                    </button>
+                  </div>
+                </div>
+
+                {birthdayPreviewRun > 0 && (
+                  <div className="rounded-[1.75rem] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm sm:p-6">
+                    <p className="mb-4 text-sm font-semibold text-[var(--text-h)]">
+                      Admin preview — click Restart Preview to replay from the beginning.
+                    </p>
+                    <BirthdaySurprise
+                      key={birthdayPreviewRun}
+                      wish={birthdayPreviewWish}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeSection === 'Hero Slider Manager' && (
+              <HeroSliderManager user={user} />
             )}
 
             {/* UPLOAD MEMORY */}

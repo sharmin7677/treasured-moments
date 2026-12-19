@@ -28,6 +28,7 @@ const VALID_MEDIA_TYPES = [
   'photo',
   'quote',
   'video',
+  'hero',
 ]
 
 // ============================================================
@@ -242,7 +243,7 @@ const uploadMedia = async (
       return res.status(400).json({
         success: false,
         message:
-          'Invalid mediaType. Use memory, photo, quote, or video',
+          'Invalid mediaType. Use memory, photo, quote, video, or hero',
       })
     }
 
@@ -271,12 +272,13 @@ const uploadMedia = async (
         'memory',
         'photo',
         'quote',
+        'hero',
       ].includes(mediaType)
     ) {
       return res.status(400).json({
         success: false,
         message:
-          'Image mediaType must be memory, photo or quote',
+          'Image mediaType must be memory, photo, quote or hero',
       })
     }
 
@@ -297,6 +299,21 @@ const uploadMedia = async (
       typeof req.body.description === 'string'
         ? req.body.description.trim()
         : ''
+
+    const sortOrder =
+      req.body.sortOrder === undefined
+        ? undefined
+        : Number(req.body.sortOrder)
+
+    if (
+      mediaType === 'hero' &&
+      (!Number.isInteger(sortOrder) || sortOrder < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Hero slide sortOrder must be a non-negative integer',
+      })
+    }
 
     // ========================================================
     // TITLE REQUIRED
@@ -406,6 +423,7 @@ const uploadMedia = async (
         title,
         description,
         mediaType,
+        sortOrder,
 
         url:
           result.secure_url,
@@ -459,6 +477,10 @@ const uploadMedia = async (
         'Video uploaded successfully'
     }
 
+    if (mediaType === 'hero') {
+      successMessage = 'Hero slide uploaded successfully'
+    }
+
     // ========================================================
     // RESPONSE
     // ========================================================
@@ -481,6 +503,9 @@ const uploadMedia = async (
 
         mediaType:
           mediaDocument.mediaType,
+
+        sortOrder:
+          mediaDocument.sortOrder,
 
         url:
           mediaDocument.url,
@@ -693,6 +718,7 @@ const getMediaByType = async (
 // GET /api/media/category/photo
 // GET /api/media/category/quote
 // GET /api/media/category/video
+// GET /api/media/category/hero
 //
 // IMPORTANT:
 //
@@ -739,7 +765,7 @@ const getMediaByMediaType = async (
       return res.status(400).json({
         success: false,
         message:
-          'Media type must be memory, photo, quote, or video',
+          'Media type must be memory, photo, quote, video, or hero',
       })
     }
 
@@ -769,7 +795,9 @@ const getMediaByMediaType = async (
           mediaType: mediaType,
         })
         .sort({
-          createdAt: -1,
+          ...(mediaType === 'hero'
+            ? { sortOrder: 1, createdAt: 1 }
+            : { createdAt: -1 }),
         })
         .toArray()
 
@@ -803,6 +831,63 @@ const getMediaByMediaType = async (
       error
     )
 
+    next(error)
+  }
+}
+
+const reorderHeroSlides = async (req, res, next) => {
+  try {
+    const slideIds = req.body?.slideIds
+
+    if (
+      !Array.isArray(slideIds) ||
+      slideIds.length === 0 ||
+      slideIds.some((id) => !isValidObjectId(id)) ||
+      new Set(slideIds).size !== slideIds.length
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Provide a non-empty list of unique hero slide IDs',
+      })
+    }
+
+    const objectIds = slideIds.map((id) => new ObjectId(id))
+    const collection = getDb().collection('media')
+    const matchingSlides = await collection
+      .find({
+        _id: { $in: objectIds },
+        mediaType: 'hero',
+      })
+      .project({ _id: 1 })
+      .toArray()
+
+    if (matchingSlides.length !== slideIds.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'One or more hero slides were not found',
+      })
+    }
+
+    await collection.bulkWrite(
+      objectIds.map((id, sortOrder) => ({
+        updateOne: {
+          filter: { _id: id, mediaType: 'hero' },
+          update: {
+            $set: {
+              sortOrder,
+              updatedAt: new Date(),
+            },
+          },
+        },
+      })),
+    )
+
+    return res.status(200).json({
+      success: true,
+      message: 'Hero slide order updated',
+    })
+  } catch (error) {
+    console.error('❌ Hero slide reorder failed:', error)
     next(error)
   }
 }
@@ -1120,6 +1205,10 @@ const deleteMedia = async (
         'Video deleted successfully'
     }
 
+    if (media.mediaType === 'hero') {
+      successMessage = 'Hero slide deleted successfully'
+    }
+
     // ========================================================
     // RESPONSE
     // ========================================================
@@ -1166,6 +1255,7 @@ export {
   getAllMedia,
   getMediaByType,
   getMediaByMediaType,
+  reorderHeroSlides,
   updateMedia,
   deleteMedia,
 }
