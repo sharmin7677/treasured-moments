@@ -12,6 +12,7 @@ import accessRouter from './routes/access.js';
 import mediaRoutes from './routes/mediaRoutes.js';
 import contentCardRoutes from './routes/contentCardRoutes.js';
 import notificationsRouter from './routes/notifications.js';
+import birthdayWishRouter from './routes/birthdayWish.js';
 
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -41,6 +42,7 @@ app.use('/api/access', accessRouter);
 app.use('/api/media', mediaRoutes);
 app.use('/api/content-cards', contentCardRoutes);
 app.use('/api/notifications', notificationsRouter);
+app.use('/api/birthday-wish', birthdayWishRouter);
 
 // Error handler
 app.use(errorHandler);
