@@ -9,6 +9,9 @@ import {
 
 import { getBirthdayWish } from '../services/birthdayWishService.js'
 
+const WRITING_MS_PER_CHARACTER = 120
+const PEN_MOVE_DURATION_MS = 100
+
 function heartPoint() {
   const angle = Math.random() * Math.PI * 2
   const radius = Math.sqrt(Math.random())
@@ -38,7 +41,7 @@ function ParticleHeart({ onFormed }) {
       '(prefers-reduced-motion: reduce)',
     ).matches
     const formationDuration = reducedMotion ? 1800 : 5600
-    const particles = Array.from({ length: 240 }, () => {
+    const particles = Array.from({ length: 600 }, () => {
       const target = heartPoint()
 
       return {
@@ -50,10 +53,6 @@ function ParticleHeart({ onFormed }) {
         scatterY: 0,
         size: 0.65 + Math.random() * 1.05,
         alpha: 0.4 + Math.random() * 0.5,
-        color:
-          Math.random() > 0.88
-            ? '255, 237, 245'
-            : '244, 132, 184',
       }
     })
     let frameId
@@ -120,7 +119,7 @@ function ParticleHeart({ onFormed }) {
           particle.y += (targetY - particle.y) * 0.035
         }
 
-        context.fillStyle = `rgba(${particle.color}, ${particle.alpha})`
+        context.fillStyle = `rgba(244, 132, 184, ${particle.alpha})`
         context.beginPath()
         context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2)
         context.fill()
@@ -178,7 +177,10 @@ function BirthdayLetter({ wish, visible }) {
   useEffect(() => {
     if (!visible || !characters.length) return undefined
 
-    const duration = Math.max(2600, characters.length * 38)
+    const duration = Math.max(
+      4000,
+      characters.length * WRITING_MS_PER_CHARACTER,
+    )
     const startedAt = performance.now()
     const timer = window.setInterval(() => {
       const progress = Math.min((performance.now() - startedAt) / duration, 1)
@@ -269,6 +271,7 @@ function BirthdayLetter({ wish, visible }) {
             style={{
               left: `${penPosition.left}px`,
               top: `${penPosition.top}px`,
+              transition: `left ${PEN_MOVE_DURATION_MS}ms linear, top ${PEN_MOVE_DURATION_MS}ms linear`,
             }}
             aria-hidden="true"
           />

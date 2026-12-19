@@ -133,47 +133,13 @@
   pointer-events: none;
 }
 
-.corner-particle-cluster {
-  position: absolute;
-  width: 128px;
-  height: 128px;
-}
-
-.corner-particle-cluster.top-left {
-  top: 0;
-  left: 0;
-}
-
-.corner-particle-cluster.top-right {
-  top: 0;
-  right: 0;
-}
-
-.corner-particle-cluster.bottom-left {
-  bottom: 0;
-  left: 0;
-}
-
-.corner-particle-cluster.bottom-right {
-  right: 0;
-  bottom: 0;
-}
-
 .corner-particle {
   position: absolute;
   border-radius: 50%;
-  background: #e7a0c3;
+  background: #f484b8;
   opacity: 0.32;
   animation: corner-particle-drift 9s ease-in-out infinite alternate;
   will-change: transform, opacity;
-}
-
-.corner-particle:nth-child(3n) {
-  background: #c8b3ee;
-}
-
-.corner-particle:nth-child(3n + 1) {
-  background: #fff;
 }
 
 @keyframes corner-particle-drift {
@@ -191,14 +157,14 @@
 .birthday-music-control {
   position: fixed;
   z-index: 20;
-  right: 14px;
-  bottom: 14px;
+  top: max(14px, env(safe-area-inset-top, 0px));
+  left: max(14px, env(safe-area-inset-left, 0px));
   border: 1px solid rgba(217, 143, 163, 0.3);
   border-radius: 999px;
   background: rgba(255, 249, 244, 0.88);
-  padding: 8px 13px;
+  padding: 9px 14px;
   color: #66515b;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   box-shadow: 0 4px 16px rgba(62, 49, 55, 0.1);
   backdrop-filter: blur(12px);
@@ -226,7 +192,7 @@
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 1.75rem;
-  background: #050507;
+  background: #000;
   isolation: isolate;
   transition: min-height 700ms ease;
 }
