@@ -531,6 +531,25 @@
   transform: translateY(-2px);
 }
 
+.birthday-wish-send-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+
+.birthday-wish-error,
+.birthday-wish-sending {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.birthday-wish-error {
+  color: #b04d70;
+  font-weight: 600;
+}
+
 .birthday-wish-confirmation {
   margin: 8px 0;
   font-size: 16px;

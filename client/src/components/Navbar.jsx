@@ -444,7 +444,9 @@ function Navbar() {
 
       if (
         notification.type ===
-        'access_request'
+          'access_request' ||
+        notification.type ===
+          'received_wish'
       ) {
         navigate('/admin')
         return

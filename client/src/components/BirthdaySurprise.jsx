@@ -8,6 +8,8 @@ import {
 } from 'react'
 
 import { getBirthdayWish } from '../services/birthdayWishService.js'
+import { submitReceivedWish } from '../services/receivedWishService.js'
+import { useAuth } from '../contexts/AuthContext.jsx'
 import { useBirthdayMusic } from '../contexts/BirthdayMusicContext.jsx'
 
 const WRITING_MS_PER_CHARACTER = 120
@@ -467,7 +469,9 @@ function BirthdaySurprise({
   wish = '',
   wishLoading = false,
   wishError = '',
+  allowWishSubmission = true,
 }) {
+  const { user } = useAuth()
   const { playTrack, fadeOutAndStop, stop } = useBirthdayMusic()
   const [isOpen, setIsOpen] = useState(false)
   const [letterVisible, setLetterVisible] = useState(false)
@@ -475,6 +479,8 @@ function BirthdaySurprise({
   const [writingComplete, setWritingComplete] = useState(false)
   const [wishPanelOpen, setWishPanelOpen] = useState(false)
   const [wishDraft, setWishDraft] = useState('')
+  const [wishSubmitting, setWishSubmitting] = useState(false)
+  const [wishSubmitError, setWishSubmitError] = useState('')
   const [wishSent, setWishSent] = useState(false)
   const mountedRef = useRef(true)
 
@@ -510,6 +516,50 @@ function BirthdaySurprise({
   const handleWritingComplete = useCallback(() => {
     setWritingComplete(true)
   }, [])
+
+  const handleSendWish = async () => {
+    if (wishSubmitting) return
+
+    const message = wishDraft.trim()
+
+    if (!message) {
+      setWishSubmitError('Please write your wish before sending.')
+      return
+    }
+
+    if (!allowWishSubmission) {
+      setWishSubmitError('Wish submission is disabled in preview mode.')
+      return
+    }
+
+    if (!user) {
+      setWishSubmitError('You must be signed in to send your wish.')
+      return
+    }
+
+    setWishSubmitting(true)
+    setWishSubmitError('')
+
+    try {
+      await submitReceivedWish(user, message)
+
+      if (mountedRef.current) {
+        setWishSent(true)
+      }
+    } catch (error) {
+      console.error('Wish submission failed:', error)
+
+      if (mountedRef.current) {
+        setWishSubmitError(
+          error.message || 'Your wish could not be sent. Please try again.',
+        )
+      }
+    } finally {
+      if (mountedRef.current) {
+        setWishSubmitting(false)
+      }
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -605,13 +655,28 @@ function BirthdaySurprise({
                 aria-label="Write your wish"
                 rows={4}
                 value={wishDraft}
-                onChange={(event) => setWishDraft(event.target.value)}
+                onChange={(event) => {
+                  setWishDraft(event.target.value)
+                  if (wishSubmitError) setWishSubmitError('')
+                }}
+                disabled={wishSubmitting}
                 placeholder="Write your wish here..."
               />
+              {wishSubmitError && (
+                <p className="birthday-wish-error" role="alert">
+                  {wishSubmitError}
+                </p>
+              )}
+              {wishSubmitting && (
+                <p className="birthday-wish-sending" role="status">
+                  Sending your wish...
+                </p>
+              )}
               <button
                 type="button"
                 className="birthday-wish-send-button"
-                onClick={() => setWishSent(true)}
+                onClick={handleSendWish}
+                disabled={wishSubmitting}
               >
                 Send My Wish 💌
               </button>

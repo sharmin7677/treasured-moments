@@ -13,11 +13,13 @@ import { useAuth } from '../contexts/AuthContext.jsx'
 import ContentCardManager from '../components/ContentCardManager.jsx'
 import BirthdaySurprise from '../components/BirthdaySurprise.jsx'
 import HeroSliderManager from '../components/HeroSliderManager.jsx'
+import ReceivedWishes from '../components/ReceivedWishes.jsx'
 import {
   createBirthdayWish,
   getAdminBirthdayWish,
   updateBirthdayWish,
 } from '../services/birthdayWishService.js'
+import { getUnreadReceivedWishCount } from '../services/receivedWishService.js'
 
 // ============================================================
 // API
@@ -291,6 +293,51 @@ function AdminDashboard() {
     useState('Overview')
 
   // ==========================================================
+  // RECEIVED WISHES UNREAD BADGE
+  // ==========================================================
+
+  const [receivedWishUnreadCount, setReceivedWishUnreadCount] =
+    useState(0)
+
+  const handleReceivedWishUnreadChange = useCallback((count) => {
+    setReceivedWishUnreadCount(
+      typeof count === 'number' ? count : 0,
+    )
+  }, [])
+
+  useEffect(() => {
+    if (!user?.uid) return undefined
+
+    const controller = new AbortController()
+    let intervalId = null
+
+    const refreshUnreadCount = async () => {
+      try {
+        const response = await getUnreadReceivedWishCount(
+          user,
+          controller.signal,
+        )
+
+        if (!controller.signal.aborted) {
+          handleReceivedWishUnreadChange(response?.unreadCount)
+        }
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          console.error('Unread wish count could not be loaded:', error)
+        }
+      }
+    }
+
+    refreshUnreadCount()
+    intervalId = window.setInterval(refreshUnreadCount, 15000)
+
+    return () => {
+      controller.abort()
+      if (intervalId) window.clearInterval(intervalId)
+    }
+  }, [user, handleReceivedWishUnreadChange])
+
+  // ==========================================================
   // MEDIA DATA
   // ==========================================================
 
@@ -418,6 +465,12 @@ function AdminDashboard() {
       label: 'Birthday Wish Manager',
       icon: '♡',
       section: 'Birthday Wish Manager',
+    },
+
+    {
+      label: 'Received Wishes',
+      icon: '💌',
+      section: 'Received Wishes',
     },
 
     {
@@ -2860,6 +2913,13 @@ function AdminDashboard() {
                         {item.label}
                       </span>
 
+                      {item.section === 'Received Wishes' &&
+                        receivedWishUnreadCount > 0 && (
+                          <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-pink)] px-1.5 text-[11px] font-semibold text-white">
+                            {receivedWishUnreadCount}
+                          </span>
+                        )}
+
                     </button>
                   )
                 }
@@ -3463,10 +3523,18 @@ function AdminDashboard() {
                     <BirthdaySurprise
                       key={birthdayPreviewRun}
                       wish={birthdayPreviewWish}
+                      allowWishSubmission={false}
                     />
                   </div>
                 )}
               </div>
+            )}
+
+            {activeSection === 'Received Wishes' && (
+              <ReceivedWishes
+                user={user}
+                onUnreadChange={handleReceivedWishUnreadChange}
+              />
             )}
 
             {activeSection === 'Hero Slider Manager' && (
