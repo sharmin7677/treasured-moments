@@ -43,6 +43,13 @@ const VALID_MEDIA_TYPES = [
   'hero',
 ]
 
+const getVideoMediaFilter = () => ({
+  $or: [
+    { mediaType: 'video' },
+    { resourceType: 'video' },
+  ],
+})
+
 // ============================================================
 // HELPER
 // VALIDATE OBJECT ID
@@ -1092,7 +1099,7 @@ const getMediaByType = async (
 // ONLY mediaType = quote
 //
 // video:
-// ONLY mediaType = video
+// mediaType = video OR resourceType = video
 //
 // ============================================================
 
@@ -1146,12 +1153,15 @@ const getMediaByMediaType = async (
     //
     // ========================================================
 
+    const mediaFilter =
+      mediaType === 'video'
+        ? getVideoMediaFilter()
+        : { mediaType }
+
     const media =
       await db
         .collection('media')
-        .find({
-          mediaType: mediaType,
-        })
+        .find(mediaFilter)
         .sort({
           ...(mediaType === 'hero'
             ? { sortOrder: 1, createdAt: 1 }
@@ -1211,7 +1221,7 @@ const getFeaturedVideo = async (req, res, next) => {
 
     const video = await db.collection('media').findOne({
       _id: settings.mediaId,
-      resourceType: 'video',
+      ...getVideoMediaFilter(),
     })
 
     if (!video) {
@@ -1254,7 +1264,7 @@ const setFeaturedVideo = async (req, res, next) => {
 
       video = await getDb().collection('media').findOne({
         _id: new ObjectId(videoId),
-        resourceType: 'video',
+        ...getVideoMediaFilter(),
       })
 
       if (!video) {

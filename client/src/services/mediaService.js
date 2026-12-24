@@ -221,10 +221,11 @@ const getQuotePhotos = async (user) => {
 // Convenience helper.
 // ============================================================
 
-const getVideos = async (user) => {
+const getVideos = async (user, signal) => {
   return getMediaByMediaType(
     user,
-    'video'
+    'video',
+    signal,
   )
 }
 
