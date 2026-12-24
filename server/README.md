@@ -110,6 +110,23 @@ The collection and its category/publication index are created automatically
 when the API is first used; no data migration or new environment variables are
 required.
 
+## Video and hero-image uploads on Vercel
+
+Video files (up to 100 MB) and hero images (up to 5 MB) are uploaded directly
+from the browser to Cloudinary so the file does not pass through Vercel's
+serverless request-body limit. The admin-only
+`POST /api/media/upload/signature` endpoint validates the requested category,
+file size, and type, then returns a short-lived upload signature. After
+Cloudinary accepts the file, the client calls
+`POST /api/media/upload/complete`; the server verifies the Cloudinary asset,
+applies the category-specific checks, and only then creates the MongoDB media
+record. Failed database writes trigger Cloudinary cleanup.
+
+This flow uses the existing `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
+`CLOUDINARY_API_SECRET` server environment variables. The API secret remains
+server-side. Other image categories continue to use the existing multipart
+`POST /api/media/upload` endpoint.
+
 ## Firebase Admin credentials
 
 For local development, place the downloaded service-account JSON at

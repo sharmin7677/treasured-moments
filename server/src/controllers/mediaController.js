@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import uploadToCloudinary from '../services/cloudinaryUpload.js'
@@ -11,6 +12,8 @@ import createMediaDocument from '../models/Media.js'
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10 MB
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024 // 100 MB
+const VIDEO_UPLOAD_PUBLIC_ID_PREFIX = 'vault-videos/'
+const HERO_UPLOAD_PUBLIC_ID_PREFIX = 'vault-hero/'
 
 const MAX_HERO_IMAGE_SIZE = 5 * 1024 * 1024 // 5 MB
 const ALLOWED_HERO_IMAGE_TYPES = [
@@ -603,6 +606,310 @@ const uploadMedia = async (
           '❌ Failed to cleanup Cloudinary upload:',
           cleanupError
         )
+      }
+    }
+
+    next(error)
+  }
+}
+
+const createMediaUploadSignature = async (req, res, next) => {
+  const { size, mimeType, mediaType } = req.body || {}
+  const isVideo = mediaType === 'video'
+  const isHeroImage = mediaType === 'hero'
+  const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_HERO_IMAGE_SIZE
+
+  if (!isVideo && !isHeroImage) {
+    return res.status(400).json({
+      success: false,
+      message: 'Direct uploads are only available for videos and hero images',
+    })
+  }
+
+  if (!Number.isInteger(size) || size <= 0 || size > maxSize) {
+    return res.status(413).json({
+      success: false,
+      message: isVideo
+        ? 'Video size cannot exceed 100 MB'
+        : 'Hero image size cannot exceed 5 MB',
+    })
+  }
+
+  if (
+    isVideo &&
+    (typeof mimeType !== 'string' ||
+      !mimeType.toLowerCase().startsWith('video/'))
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please select a video file',
+    })
+  }
+
+  if (isHeroImage && !ALLOWED_HERO_IMAGE_TYPES.includes(mimeType)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Hero image must be JPEG, PNG, or WebP',
+    })
+  }
+
+  try {
+    const timestamp = Math.floor(Date.now() / 1000)
+    const publicId = `${
+      isVideo
+        ? VIDEO_UPLOAD_PUBLIC_ID_PREFIX
+        : HERO_UPLOAD_PUBLIC_ID_PREFIX
+    }${randomUUID()}`
+    const paramsToSign = { public_id: publicId, timestamp }
+    const config = cloudinary.config()
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        cloudName: config.cloud_name,
+        apiKey: config.api_key,
+        timestamp,
+        publicId,
+        signature: cloudinary.utils.api_sign_request(
+          paramsToSign,
+          config.api_secret,
+        ),
+      },
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+const completeMediaUpload = async (req, res, next) => {
+  let uploadedCloudinaryPublicId = null
+  let uploadedCloudinaryResourceType = null
+  let shouldCleanupAsset = false
+
+  try {
+    const {
+      publicId,
+      title,
+      description = '',
+      mediaType,
+      sortOrder,
+    } = req.body || {}
+    const isVideo = mediaType === 'video'
+    const isHeroImage = mediaType === 'hero'
+    const resourceType = isVideo ? 'video' : 'image'
+    const maxSize = isVideo ? MAX_VIDEO_SIZE : MAX_HERO_IMAGE_SIZE
+    const publicIdPrefix = isVideo
+      ? VIDEO_UPLOAD_PUBLIC_ID_PREFIX
+      : HERO_UPLOAD_PUBLIC_ID_PREFIX
+
+    if (
+      (!isVideo && !isHeroImage) ||
+      typeof publicId !== 'string' ||
+      !new RegExp(`^${publicIdPrefix}[0-9a-f-]{36}$`, 'i').test(publicId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Media upload reference is invalid',
+      })
+    }
+
+    if (
+      typeof title !== 'string' ||
+      !title.trim() ||
+      title.trim().length > 150
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Media title is required and cannot exceed 150 characters',
+      })
+    }
+
+    if (
+      typeof description !== 'string' ||
+      description.length > 1000
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Media description cannot exceed 1000 characters',
+      })
+    }
+
+    if (
+      isHeroImage &&
+      (!Number.isInteger(sortOrder) || sortOrder < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Hero slide sortOrder must be a non-negative integer',
+      })
+    }
+
+    const db = getDb()
+    const existingMedia = await db.collection('media').findOne({
+      publicId,
+    })
+
+    if (existingMedia) {
+      if (existingMedia.mediaType !== mediaType) {
+        return res.status(409).json({
+          success: false,
+          message: 'This upload reference is already in use',
+        })
+      }
+
+      return res.status(200).json({
+        success: true,
+        message:
+          mediaType === 'video'
+            ? 'Video uploaded successfully'
+            : 'Hero slide uploaded successfully',
+        data: existingMedia,
+      })
+    }
+
+    let resource
+
+    try {
+      resource = await cloudinary.api.resource(publicId, {
+        resource_type: resourceType,
+      })
+    } catch (error) {
+      if (error.http_code === 404) {
+        return res.status(404).json({
+          success: false,
+          message: 'The uploaded media could not be found in Cloudinary',
+        })
+      }
+
+      throw error
+    }
+
+    if (
+      resource.public_id !== publicId ||
+      resource.resource_type !== resourceType ||
+      typeof resource.secure_url !== 'string' ||
+      !resource.secure_url.startsWith('https://') ||
+      !Number.isInteger(resource.bytes)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cloudinary did not return a valid media asset',
+      })
+    }
+
+    uploadedCloudinaryPublicId = publicId
+    uploadedCloudinaryResourceType = resourceType
+    shouldCleanupAsset = true
+
+    if (
+      isHeroImage &&
+      !['jpg', 'jpeg', 'png', 'webp'].includes(
+        String(resource.format).toLowerCase(),
+      )
+    ) {
+      try {
+        await deleteFromCloudinary({ publicId, resourceType })
+        shouldCleanupAsset = false
+      } catch (cleanupError) {
+        console.error(
+          'Failed to remove an unsupported hero image from Cloudinary:',
+          cleanupError,
+        )
+      }
+
+      return res.status(400).json({
+        success: false,
+        message: 'Hero image must be JPEG, PNG, or WebP',
+      })
+    }
+
+    if (resource.bytes > maxSize) {
+      try {
+        await deleteFromCloudinary({
+          publicId,
+          resourceType,
+        })
+        shouldCleanupAsset = false
+      } catch (cleanupError) {
+        console.error(
+          'Failed to remove an oversized media asset from Cloudinary:',
+          cleanupError,
+        )
+      }
+
+      return res.status(413).json({
+        success: false,
+        message: isVideo
+          ? 'Video size cannot exceed 100 MB'
+          : 'Hero image size cannot exceed 5 MB',
+      })
+    }
+
+    const firebaseUser = req.firebaseUser
+    const mediaDocument = createMediaDocument({
+      title: title.trim(),
+      description: description.trim(),
+      mediaType,
+      url: resource.secure_url,
+      publicId,
+      resourceType,
+      sortOrder,
+      uploadedBy: firebaseUser
+        ? {
+            firebaseUid: firebaseUser.uid,
+            email: firebaseUser.email || '',
+            displayName:
+              firebaseUser.name ||
+              firebaseUser.displayName ||
+              '',
+          }
+        : null,
+    })
+
+    const insertResult = await db
+      .collection('media')
+      .insertOne(mediaDocument)
+
+    shouldCleanupAsset = false
+
+    return res.status(201).json({
+      success: true,
+      message: isVideo
+        ? 'Video uploaded successfully'
+        : 'Hero slide uploaded successfully',
+      data: {
+        _id: insertResult.insertedId,
+        ...mediaDocument,
+      },
+    })
+  } catch (error) {
+    if (uploadedCloudinaryPublicId && shouldCleanupAsset) {
+      let confirmedUnreferenced = false
+
+      try {
+        const savedMedia = await getDb()
+          .collection('media')
+          .findOne({ publicId: uploadedCloudinaryPublicId })
+        confirmedUnreferenced = !savedMedia
+      } catch (verificationError) {
+        console.error(
+          'Could not verify whether the media record was saved; leaving the Cloudinary asset in place:',
+          verificationError,
+        )
+      }
+
+      if (confirmedUnreferenced) {
+        try {
+          await deleteFromCloudinary({
+            publicId: uploadedCloudinaryPublicId,
+            resourceType: uploadedCloudinaryResourceType,
+          })
+        } catch (cleanupError) {
+          console.error(
+            'Failed to cleanup a media asset after its record could not be saved:',
+            cleanupError,
+          )
+        }
       }
     }
 
@@ -1303,6 +1610,8 @@ const deleteMedia = async (
 
 export {
   uploadMedia,
+  createMediaUploadSignature,
+  completeMediaUpload,
   getAllMedia,
   getMediaByType,
   getMediaByMediaType,

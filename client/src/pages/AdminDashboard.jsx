@@ -8,6 +8,7 @@ import {
 import { NavLink } from 'react-router-dom'
 import { getIdToken } from 'firebase/auth'
 import Swal from 'sweetalert2'
+import { uploadVideo } from '../services/mediaService.js'
 
 import { useAuth } from '../contexts/AuthContext.jsx'
 import ContentCardManager from '../components/ContentCardManager.jsx'
@@ -25,7 +26,8 @@ import { getUnreadReceivedWishCount } from '../services/receivedWishService.js'
 // API
 // ============================================================
 
-const API_URL = 'https://treasured-moments.vercel.app'
+const API_URL =
+  import.meta.env.VITE_API_URL || 'https://treasured-moments.vercel.app'
 const MAX_BIRTHDAY_WISH_LENGTH = 5000
 const birthdayWishSegmenter =
   typeof Intl.Segmenter === 'function'
@@ -419,6 +421,15 @@ function AdminDashboard() {
   const [videoUploading, setVideoUploading] =
     useState(false)
 
+  const [videoUploadProgress, setVideoUploadProgress] =
+    useState(0)
+
+  const [videoUploadStage, setVideoUploadStage] =
+    useState('')
+
+  const [videoUploadError, setVideoUploadError] =
+    useState('')
+
   const videoInputRef = useRef(null)
 
   // ==========================================================
@@ -785,6 +796,8 @@ function AdminDashboard() {
   const handleVideoChange = (event) => {
     const file =
       event.target.files?.[0]
+
+    setVideoUploadError('')
 
     if (!file) {
       setVideoFile(null)
@@ -1197,14 +1210,21 @@ function AdminDashboard() {
 
       try {
         setVideoUploading(true)
+        setVideoUploadProgress(0)
+        setVideoUploadStage('Preparing secure upload...')
+        setVideoUploadError('')
 
-        await uploadMedia({
-          file: videoFile,
+        await uploadVideo(user, videoFile, {
           title: videoTitle,
-          description:
-            videoDescription,
-          resourceType: 'video',
-          mediaType: 'video',
+          description: videoDescription,
+          onProgress: ({ stage, progress }) => {
+            setVideoUploadStage(
+              stage === 'saving'
+                ? 'Verifying and saving video...'
+                : 'Uploading video...',
+            )
+            setVideoUploadProgress(progress)
+          },
         })
 
         await loadMedia()
@@ -1221,12 +1241,17 @@ function AdminDashboard() {
         setVideoFile(null)
         setVideoTitle('')
         setVideoDescription('')
+        setVideoUploadStage('')
+        setVideoUploadProgress(0)
 
         if (videoInputRef.current) {
           videoInputRef.current.value =
             ''
         }
       } catch (error) {
+        setVideoUploadError(
+          error.message || 'Failed to upload video.',
+        )
         console.error(
           'Video upload error:',
           error
@@ -2466,6 +2491,37 @@ function AdminDashboard() {
             </div>
           )}
 
+          {videoUploading && (
+            <div className="mt-4 space-y-2" role="status" aria-live="polite">
+              <div className="flex justify-between gap-3 text-xs text-[var(--secondary-text)]">
+                <span>{videoUploadStage}</span>
+                <span>{videoUploadProgress}%</span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-[var(--surface-soft)]"
+                role="progressbar"
+                aria-label="Video upload progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={videoUploadProgress}
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--accent-purple)] transition-[width]"
+                  style={{ width: `${videoUploadProgress}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {videoUploadError && (
+            <p
+              className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+              role="alert"
+            >
+              {videoUploadError}
+            </p>
+          )}
+
           <div className="mt-5">
 
             <label
@@ -2548,7 +2604,9 @@ function AdminDashboard() {
             "
           >
             {videoUploading
-              ? 'Uploading Video...'
+              ? videoUploadStage.startsWith('Verifying')
+                ? 'Saving video...'
+                : `Uploading video (${videoUploadProgress}%)...`
               : 'Upload Video'}
           </button>
 

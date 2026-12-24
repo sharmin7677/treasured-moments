@@ -4,7 +4,8 @@ import { getIdToken } from 'firebase/auth'
 // API CONFIG
 // ============================================================
 
-const API_URL = 'https://treasured-moments.vercel.app'
+const API_URL =
+  import.meta.env.VITE_API_URL || 'https://treasured-moments.vercel.app'
 
 // ============================================================
 // GET AUTH TOKEN
@@ -271,6 +272,167 @@ const uploadMedia = async (
   return handleResponse(response)
 }
 
+const uploadToCloudinary = (
+  signature,
+  file,
+  resourceType,
+  onProgress,
+) =>
+  new Promise((resolve, reject) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('api_key', signature.apiKey)
+    formData.append('timestamp', String(signature.timestamp))
+    formData.append('public_id', signature.publicId)
+    formData.append('signature', signature.signature)
+
+    const request = new XMLHttpRequest()
+    request.open(
+      'POST',
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/${resourceType}/upload`,
+    )
+
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable) {
+        onProgress?.({
+          stage: 'uploading',
+          progress: Math.round((event.loaded / event.total) * 100),
+        })
+      }
+    })
+
+    request.addEventListener('load', () => {
+      let result
+
+      try {
+        result = JSON.parse(request.responseText)
+      } catch {
+        reject(new Error('Cloudinary returned an invalid upload response'))
+        return
+      }
+
+      if (request.status < 200 || request.status >= 300) {
+        reject(
+          new Error(
+            result?.error?.message || 'Cloudinary could not upload this media',
+          ),
+        )
+        return
+      }
+
+      if (
+        result?.public_id !== signature.publicId ||
+        result?.resource_type !== resourceType
+      ) {
+        reject(new Error('Cloudinary returned an unexpected media asset'))
+        return
+      }
+
+      resolve(result)
+    })
+
+    request.addEventListener('error', () => {
+      reject(
+        new Error(
+          'Could not reach Cloudinary. Check your connection and try again.',
+        ),
+      )
+    })
+
+    request.addEventListener('abort', () => {
+      reject(new Error('Video upload was cancelled'))
+    })
+
+    request.send(formData)
+  })
+
+const fetchUploadApi = async (url, options) => {
+  try {
+    return await fetch(url, options)
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw error
+    }
+
+    throw new Error(
+      'Could not reach the media API. Check the API URL and your connection.',
+    )
+  }
+}
+
+const uploadSignedMedia = async (
+  user,
+  file,
+  {
+    title,
+    description,
+    mediaType,
+    sortOrder,
+    onProgress,
+  } = {},
+) => {
+  const resourceType = mediaType === 'video' ? 'video' : 'image'
+
+  if (mediaType !== 'video' && mediaType !== 'hero') {
+    throw new Error('Direct media uploads support videos and hero images only.')
+  }
+
+  if (!file) {
+    throw new Error(
+      mediaType === 'video'
+        ? 'Please select a video.'
+        : 'Please select a hero image.',
+    )
+  }
+
+  const signatureResponse = await fetchUploadApi(
+    `${API_URL}/api/media/upload/signature`,
+    {
+      method: 'POST',
+      headers: {
+        ...(await getAuthHeaders(user)),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        size: file.size,
+        mimeType: file.type,
+        mediaType,
+      }),
+    },
+  )
+  const { data: signature } = await handleResponse(signatureResponse)
+
+  onProgress?.({ stage: 'uploading', progress: 0 })
+  await uploadToCloudinary(signature, file, resourceType, onProgress)
+
+  onProgress?.({ stage: 'saving', progress: 100 })
+  const completionResponse = await fetchUploadApi(
+    `${API_URL}/api/media/upload/complete`,
+    {
+      method: 'POST',
+      headers: {
+        ...(await getAuthHeaders(user)),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        publicId: signature.publicId,
+        title,
+        description,
+        mediaType,
+        sortOrder,
+      }),
+    },
+  )
+
+  return handleResponse(completionResponse)
+}
+
+const uploadVideo = (user, file, options = {}) =>
+  uploadSignedMedia(user, file, { ...options, mediaType: 'video' })
+
+const uploadHeroImage = (user, file, options = {}) =>
+  uploadSignedMedia(user, file, { ...options, mediaType: 'hero' })
+
 // ============================================================
 // UPDATE MEDIA
 //
@@ -388,6 +550,8 @@ export {
   getVideos,
 
   uploadMedia,
+  uploadVideo,
+  uploadHeroImage,
   updateMedia,
   deleteMedia,
   reorderHeroSlides,
@@ -403,6 +567,8 @@ export default {
   getVideos,
 
   uploadMedia,
+  uploadVideo,
+  uploadHeroImage,
   updateMedia,
   deleteMedia,
   reorderHeroSlides,

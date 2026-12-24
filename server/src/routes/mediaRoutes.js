@@ -5,6 +5,8 @@ import {
   getAllMedia,
   getMediaByType,
   getMediaByMediaType,
+  createMediaUploadSignature,
+  completeMediaUpload,
   reorderHeroSlides,
   updateMedia,
   deleteMedia,
@@ -165,6 +167,22 @@ router.post(
   requireAdmin,
   upload.single('media'),
   uploadMedia
+)
+
+// Large assets bypass Vercel's request-body limit. The server signs only
+// admin-authorized uploads and creates media records after verifying assets.
+router.post(
+  '/upload/signature',
+  verifyFirebaseToken,
+  requireAdmin,
+  createMediaUploadSignature,
+)
+
+router.post(
+  '/upload/complete',
+  verifyFirebaseToken,
+  requireAdmin,
+  completeMediaUpload,
 )
 
 // ============================================================

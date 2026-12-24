@@ -5,7 +5,7 @@ import {
   deleteMedia,
   getMediaByMediaType,
   reorderHeroSlides,
-  uploadMedia,
+  uploadHeroImage,
 } from '../services/mediaService.js'
 import { getHeroThumbnailUrl } from '../utils/heroImage.js'
 
@@ -112,13 +112,7 @@ function HeroSliderManager({ user }) {
 
     try {
       for (const [index, pending] of pendingFiles.entries()) {
-        const formData = new FormData()
         const title = pending.file.name.replace(/\.[^.]+$/, '').trim()
-
-        formData.append('media', pending.file)
-        formData.append('title', title || `Hero slide ${slides.length + index + 1}`)
-        formData.append('description', '')
-        formData.append('mediaType', 'hero')
         const highestSortOrder = slides.reduce(
           (highest, slide, slideIndex) =>
             Math.max(
@@ -129,12 +123,11 @@ function HeroSliderManager({ user }) {
             ),
           -1,
         )
-        formData.append(
-          'sortOrder',
-          String(highestSortOrder + index + 1),
-        )
-
-        await uploadMedia(user, formData)
+        await uploadHeroImage(user, pending.file, {
+          title: title || `Hero slide ${slides.length + index + 1}`,
+          description: '',
+          sortOrder: highestSortOrder + index + 1,
+        })
         uploadedCount += 1
       }
     } catch (uploadError) {
@@ -286,7 +279,7 @@ function HeroSliderManager({ user }) {
                 <img
                   src={previewUrl}
                   alt={`Preview of ${file.name}`}
-                  className="h-36 w-full object-cover object-[center_35%]"
+                  className="aspect-[21/22] w-full object-cover object-[center_35%]"
                 />
                 <figcaption className="truncate px-3 py-2 text-xs text-[var(--secondary-text)]">
                   {file.name}
@@ -344,7 +337,7 @@ function HeroSliderManager({ user }) {
                 <img
                   src={getHeroThumbnailUrl(slide.url, 630)}
                   alt={slide.title || `Hero slide ${index + 1}`}
-                  className="h-48 w-full object-cover object-[center_35%]"
+                  className="aspect-[21/22] w-full object-cover object-[center_35%]"
                 />
                 <div className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
