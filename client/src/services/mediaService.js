@@ -228,6 +228,29 @@ const getVideos = async (user) => {
   )
 }
 
+const getFeaturedVideo = async (user, signal) => {
+  const headers = await getAuthHeaders(user)
+  const response = await fetch(`${API_URL}/api/media/featured`, {
+    headers,
+    signal,
+  })
+
+  return handleResponse(response)
+}
+
+const saveFeaturedVideo = async (user, videoId) => {
+  const response = await fetch(`${API_URL}/api/media/featured`, {
+    method: 'PUT',
+    headers: {
+      ...(await getAuthHeaders(user)),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ videoId }),
+  })
+
+  return handleResponse(response)
+}
+
 // ============================================================
 // UPLOAD MEDIA
 //
@@ -548,6 +571,8 @@ export {
   getMemories,
   getQuotePhotos,
   getVideos,
+  getFeaturedVideo,
+  saveFeaturedVideo,
 
   uploadMedia,
   uploadVideo,
@@ -565,6 +590,8 @@ export default {
   getMemories,
   getQuotePhotos,
   getVideos,
+  getFeaturedVideo,
+  saveFeaturedVideo,
 
   uploadMedia,
   uploadVideo,

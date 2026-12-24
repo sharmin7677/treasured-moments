@@ -1193,6 +1193,103 @@ const getMediaByMediaType = async (
   }
 }
 
+const FEATURED_VIDEO_SETTING_ID = 'featuredVideo'
+
+const getFeaturedVideo = async (req, res, next) => {
+  try {
+    const db = getDb()
+    const settings = await db
+      .collection('siteSettings')
+      .findOne({ _id: FEATURED_VIDEO_SETTING_ID })
+
+    if (!settings?.mediaId) {
+      return res.status(200).json({
+        success: true,
+        data: null,
+      })
+    }
+
+    const video = await db.collection('media').findOne({
+      _id: settings.mediaId,
+      resourceType: 'video',
+    })
+
+    if (!video) {
+      await db.collection('siteSettings').updateOne(
+        {
+          _id: FEATURED_VIDEO_SETTING_ID,
+          mediaId: settings.mediaId,
+        },
+        {
+          $set: {
+            mediaId: null,
+            updatedAt: new Date(),
+          },
+        },
+      )
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: video || null,
+    })
+  } catch (error) {
+    console.error('Featured video could not be loaded:', error)
+    next(error)
+  }
+}
+
+const setFeaturedVideo = async (req, res, next) => {
+  try {
+    const { videoId } = req.body || {}
+    let video = null
+
+    if (videoId !== null) {
+      if (!isValidObjectId(videoId)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Select a valid uploaded video or clear the selection',
+        })
+      }
+
+      video = await getDb().collection('media').findOne({
+        _id: new ObjectId(videoId),
+        resourceType: 'video',
+      })
+
+      if (!video) {
+        return res.status(404).json({
+          success: false,
+          message: 'The selected video was not found',
+        })
+      }
+    }
+
+    await getDb().collection('siteSettings').updateOne(
+      { _id: FEATURED_VIDEO_SETTING_ID },
+      {
+        $set: {
+          mediaId: video?._id || null,
+          updatedAt: new Date(),
+          updatedBy: req.firebaseUser?.uid || null,
+        },
+      },
+      { upsert: true },
+    )
+
+    return res.status(200).json({
+      success: true,
+      message: video
+        ? 'Featured video saved'
+        : 'Featured video selection cleared',
+      data: video,
+    })
+  } catch (error) {
+    console.error('Featured video selection could not be saved:', error)
+    next(error)
+  }
+}
+
 const reorderHeroSlides = async (req, res, next) => {
   try {
     const slideIds = req.body?.slideIds
@@ -1615,6 +1712,8 @@ export {
   getAllMedia,
   getMediaByType,
   getMediaByMediaType,
+  getFeaturedVideo,
+  setFeaturedVideo,
   reorderHeroSlides,
   updateMedia,
   deleteMedia,

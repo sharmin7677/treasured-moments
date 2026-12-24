@@ -127,6 +127,16 @@ This flow uses the existing `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
 server-side. Other image categories continue to use the existing multipart
 `POST /api/media/upload` endpoint.
 
+## Featured story video
+
+The featured video is a reference to one existing video record; uploading a
+video does not feature it automatically. `GET /api/media/featured` returns the
+selected video for an authenticated user. Admins can replace or clear the
+selection with `PUT /api/media/featured` and JSON `{ "videoId": "<media-id>" }`
+or `{ "videoId": null }`. The selection is stored in the MongoDB
+`siteSettings` collection, so existing media documents and Cloudinary assets
+are unchanged.
+
 ## Firebase Admin credentials
 
 For local development, place the downloaded service-account JSON at

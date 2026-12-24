@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react'
+import { useAuth } from '../contexts/AuthContext.jsx'
+import { getFeaturedVideo } from '../services/mediaService.js'
+
 const leftImages = [
   { title: 'Memory Lane', color: 'bg-[#FDEBF7]' },
   { title: 'Dawn Promise', color: 'bg-[#FFF4E6]' },
@@ -14,6 +18,49 @@ const leftRepeat = [...leftImages, ...leftImages]
 const rightRepeat = [...rightImages, ...rightImages]
 
 function MediaShowcase() {
+  const { user } = useAuth()
+  const [featuredVideo, setFeaturedVideo] = useState(null)
+  const [loadingFeaturedVideo, setLoadingFeaturedVideo] = useState(true)
+  const [featuredVideoError, setFeaturedVideoError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    if (!user) {
+      setFeaturedVideo(null)
+      setLoadingFeaturedVideo(false)
+      return () => controller.abort()
+    }
+
+    const loadFeaturedVideo = async () => {
+      setLoadingFeaturedVideo(true)
+      setFeaturedVideoError('')
+      setFeaturedVideo(null)
+
+      try {
+        const response = await getFeaturedVideo(user, controller.signal)
+
+        if (!controller.signal.aborted) {
+          setFeaturedVideo(response.data || null)
+        }
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          console.error('Featured video could not be loaded:', error)
+          setFeaturedVideoError(
+            error.message || 'Featured video could not be loaded.',
+          )
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingFeaturedVideo(false)
+        }
+      }
+    }
+
+    loadFeaturedVideo()
+    return () => controller.abort()
+  }, [user])
+
   return (
     <section id="video-photos" className="px-4 py-14 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
@@ -37,17 +84,59 @@ function MediaShowcase() {
 
           <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
             <div className="relative overflow-hidden rounded-[1.75rem] bg-[var(--surface-soft)]">
-              <div className="aspect-[16/10] bg-[radial-gradient(circle_at_center,_rgba(155,139,199,0.16),_transparent_40%)]" />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/90 text-[2rem] text-[var(--accent-purple)] shadow-xl">
-                  ▶
-                </div>
+              <div className="relative aspect-[16/10] bg-[radial-gradient(circle_at_center,_rgba(155,139,199,0.16),_transparent_40%)]">
+                {loadingFeaturedVideo ? (
+                  <div
+                    className="absolute inset-0 flex items-center justify-center text-sm text-[var(--secondary-text)]"
+                    role="status"
+                  >
+                    Loading featured video...
+                  </div>
+                ) : featuredVideo?.url ? (
+                  <video
+                    key={String(featuredVideo._id)}
+                    src={featuredVideo.url}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    controls
+                    preload="metadata"
+                    playsInline
+                    aria-label={featuredVideo.title || 'Featured video'}
+                  >
+                    Your browser does not support video playback.
+                  </video>
+                ) : (
+                  <div
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center text-sm text-[var(--secondary-text)]"
+                    role={featuredVideoError ? 'alert' : 'status'}
+                  >
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 text-2xl text-[var(--accent-purple)] shadow-xl">
+                      ▶
+                    </span>
+                    <span>
+                      {featuredVideoError
+                        ? 'Featured video could not be loaded.'
+                        : 'No featured video selected yet.'}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
             <div className="mt-5 text-left">
               <p className="text-sm uppercase tracking-[0.25em] text-[var(--accent-purple)]">Featured video</p>
-              <p className="mt-3 text-xl font-semibold text-[var(--text-h)]">The day the music played</p>
-              <p className="mt-2 text-sm leading-6 text-[var(--secondary-text)]">A centered story moment with calm, premium framing.</p>
+              <p className="mt-3 text-xl font-semibold text-[var(--text-h)]">
+                {featuredVideo?.title || 'No featured video selected'}
+              </p>
+              <p className="mt-2 text-sm leading-6 text-[var(--secondary-text)]">
+                {featuredVideo?.description ||
+                  (featuredVideoError
+                    ? 'The selected video is temporarily unavailable.'
+                    : 'Select an uploaded video in the Admin Dashboard to feature it here.')}
+              </p>
+              {featuredVideoError && (
+                <p className="sr-only" role="alert">
+                  {featuredVideoError}
+                </p>
+              )}
             </div>
           </div>
 

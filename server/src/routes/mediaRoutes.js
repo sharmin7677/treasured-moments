@@ -5,6 +5,8 @@ import {
   getAllMedia,
   getMediaByType,
   getMediaByMediaType,
+  getFeaturedVideo,
+  setFeaturedVideo,
   createMediaUploadSignature,
   completeMediaUpload,
   reorderHeroSlides,
@@ -120,6 +122,12 @@ router.get(
   getMediaByMediaType
 )
 
+router.get(
+  '/featured',
+  verifyFirebaseToken,
+  getFeaturedVideo,
+)
+
 // ============================================================
 // UPLOAD MEDIA
 // POST /api/media/upload
@@ -214,6 +222,13 @@ router.put(
   verifyFirebaseToken,
   requireAdmin,
   reorderHeroSlides
+)
+
+router.put(
+  '/featured',
+  verifyFirebaseToken,
+  requireAdmin,
+  setFeaturedVideo,
 )
 
 router.put(

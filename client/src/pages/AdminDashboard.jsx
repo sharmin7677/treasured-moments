@@ -8,7 +8,11 @@ import {
 import { NavLink } from 'react-router-dom'
 import { getIdToken } from 'firebase/auth'
 import Swal from 'sweetalert2'
-import { uploadVideo } from '../services/mediaService.js'
+import {
+  getFeaturedVideo,
+  saveFeaturedVideo,
+  uploadVideo,
+} from '../services/mediaService.js'
 
 import { useAuth } from '../contexts/AuthContext.jsx'
 import ContentCardManager from '../components/ContentCardManager.jsx'
@@ -351,6 +355,21 @@ function AdminDashboard() {
   const [mediaError, setMediaError] =
     useState('')
 
+  const [featuredVideoSelectionId, setFeaturedVideoSelectionId] =
+    useState('')
+
+  const [featuredVideoLoading, setFeaturedVideoLoading] =
+    useState(true)
+
+  const [featuredVideoSaving, setFeaturedVideoSaving] =
+    useState(false)
+
+  const [featuredVideoError, setFeaturedVideoError] =
+    useState('')
+
+  const [featuredVideoNotice, setFeaturedVideoNotice] =
+    useState('')
+
   // ==========================================================
   // UPLOAD MEMORY STATE
   // ==========================================================
@@ -655,6 +674,45 @@ function AdminDashboard() {
     return () => {
       controller.abort()
     }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) {
+      setFeaturedVideoSelectionId('')
+      setFeaturedVideoLoading(false)
+      return undefined
+    }
+
+    const controller = new AbortController()
+    const loadSelection = async () => {
+      setFeaturedVideoLoading(true)
+      setFeaturedVideoError('')
+      setFeaturedVideoSelectionId('')
+
+      try {
+        const response = await getFeaturedVideo(user, controller.signal)
+
+        if (!controller.signal.aborted) {
+          setFeaturedVideoSelectionId(
+            response.data?._id ? String(response.data._id) : '',
+          )
+        }
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          console.error('Featured video selection could not be loaded:', error)
+          setFeaturedVideoError(
+            error.message || 'Could not load the featured video selection.',
+          )
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setFeaturedVideoLoading(false)
+        }
+      }
+    }
+
+    loadSelection()
+    return () => controller.abort()
   }, [user])
 
   // ==========================================================
@@ -1499,6 +1557,13 @@ function AdminDashboard() {
             )
         )
 
+        if (String(item._id) === featuredVideoSelectionId) {
+          setFeaturedVideoSelectionId('')
+          setFeaturedVideoNotice(
+            'The featured video was deleted, so the selection was cleared.',
+          )
+        }
+
         await Swal.fire({
           icon: 'success',
           title: 'Deleted',
@@ -1553,6 +1618,101 @@ function AdminDashboard() {
         item.mediaType === 'video' ||
         item.resourceType === 'video'
     )
+
+  const handleFeaturedVideoSave = async () => {
+    setFeaturedVideoSaving(true)
+    setFeaturedVideoError('')
+    setFeaturedVideoNotice('')
+
+    try {
+      const response = await saveFeaturedVideo(
+        user,
+        featuredVideoSelectionId || null,
+      )
+      setFeaturedVideoSelectionId(
+        response.data?._id ? String(response.data._id) : '',
+      )
+      setFeaturedVideoNotice(
+        response.data
+          ? 'Featured video saved.'
+          : 'Featured video selection cleared.',
+      )
+    } catch (error) {
+      console.error('Featured video selection could not be saved:', error)
+      setFeaturedVideoError(
+        error.message || 'Could not save the featured video selection.',
+      )
+    } finally {
+      setFeaturedVideoSaving(false)
+    }
+  }
+
+  const renderFeaturedVideoSelector = () => (
+    <section className="rounded-[1.5rem] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm sm:p-6">
+      <h2 className="font-serif text-2xl font-semibold text-[var(--text-h)]">
+        Featured story video
+      </h2>
+      <p className="mt-2 text-sm leading-6 text-[var(--secondary-text)]">
+        Choose one uploaded video for the center of the Videos & Photos
+        section. Other uploaded videos will remain in your video collection.
+      </p>
+
+      <label
+        htmlFor="featured-video-selection"
+        className="mt-5 block text-sm font-semibold text-[var(--text-h)]"
+      >
+        Selected video
+      </label>
+      <select
+        id="featured-video-selection"
+        value={featuredVideoSelectionId}
+        onChange={(event) => {
+          setFeaturedVideoSelectionId(event.target.value)
+          setFeaturedVideoError('')
+          setFeaturedVideoNotice('')
+        }}
+        disabled={featuredVideoLoading || mediaLoading || featuredVideoSaving}
+        className={inputClass}
+      >
+        <option value="">No featured video (show fallback)</option>
+        {videoItems.map((item) => (
+          <option key={String(item._id)} value={String(item._id)}>
+            {item.title || 'Untitled video'}
+          </option>
+        ))}
+      </select>
+
+      {featuredVideoLoading && (
+        <p className="mt-2 text-xs text-[var(--secondary-text)]" role="status">
+          Loading current selection...
+        </p>
+      )}
+      {!featuredVideoLoading && videoItems.length === 0 && (
+        <p className="mt-2 text-xs text-[var(--secondary-text)]">
+          Upload a video first to feature it here.
+        </p>
+      )}
+      {featuredVideoError && (
+        <p className="mt-3 text-sm text-red-700" role="alert">
+          {featuredVideoError}
+        </p>
+      )}
+      {featuredVideoNotice && (
+        <p className="mt-3 text-sm text-green-700" role="status">
+          {featuredVideoNotice}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={handleFeaturedVideoSave}
+        disabled={featuredVideoLoading || mediaLoading || featuredVideoSaving}
+        className="mt-5 rounded-xl bg-[var(--accent-purple)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {featuredVideoSaving ? 'Saving selection...' : 'Save featured video'}
+      </button>
+    </section>
+  )
 
   // ==========================================================
   // LEGACY IMAGE FALLBACK
@@ -3679,21 +3839,18 @@ function AdminDashboard() {
 
             {/* MANAGE VIDEOS */}
 
-            {activeSection ===
-              'Manage Videos' &&
-              renderManageMedia({
-                title:
-                  'Manage Videos',
-
-                subtitle:
-                  'Edit or delete the videos uploaded to your vault.',
-
-                items:
-                  videoItems,
-
-                emptyText:
-                  'No videos have been uploaded yet.',
-              })}
+            {activeSection === 'Manage Videos' && (
+              <>
+                {renderFeaturedVideoSelector()}
+                {renderManageMedia({
+                  title: 'Manage Videos',
+                  subtitle:
+                    'Edit or delete the videos uploaded to your vault.',
+                  items: videoItems,
+                  emptyText: 'No videos have been uploaded yet.',
+                })}
+              </>
+            )}
 
             {/* GUEST MESSAGES */}
 
