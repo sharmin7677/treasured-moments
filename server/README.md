@@ -122,6 +122,12 @@ Cloudinary accepts the file, the client calls
 applies the category-specific checks, and only then creates the MongoDB media
 record. Failed database writes trigger Cloudinary cleanup.
 
+Hero images accept JPEG, PNG, or WebP up to 5 MB. Uploads generate a
+non-destructive Cloudinary crop at 1050 × 1100 (21:22), using automatic
+subject-aware framing; the original Cloudinary asset is retained. The API
+stores the normalized delivery URL, and the frontend uses matching responsive
+21:22 crops for existing hero records as well.
+
 This flow uses the existing `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
 `CLOUDINARY_API_SECRET` server environment variables. The API secret remains
 server-side. Other image categories continue to use the existing multipart

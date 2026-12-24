@@ -23,6 +23,23 @@ const ALLOWED_HERO_IMAGE_TYPES = [
 ]
 const HERO_STANDARD_WIDTH = 1050
 const HERO_STANDARD_HEIGHT = 1100
+const HERO_EAGER_TRANSFORMATION =
+  'c_fill,g_auto,w_1050,h_1100,q_auto'
+const HERO_DELIVERY_TRANSFORMATION = {
+  width: HERO_STANDARD_WIDTH,
+  height: HERO_STANDARD_HEIGHT,
+  crop: 'fill',
+  gravity: 'auto',
+  fetch_format: 'auto',
+  quality: 'auto',
+}
+
+const getHeroImageUrl = ({ public_id: publicId, version }) =>
+  cloudinary.url(publicId, {
+    secure: true,
+    version,
+    transformation: HERO_DELIVERY_TRANSFORMATION,
+  })
 
 // ============================================================
 // VALID MEDIA TYPES
@@ -405,11 +422,7 @@ const uploadMedia = async (
     const heroUploadOptions =
       isHeroImage
         ? {
-            transformation: {
-              width: HERO_STANDARD_WIDTH,
-              height: HERO_STANDARD_HEIGHT,
-              crop: 'limit',
-            },
+            eager: HERO_EAGER_TRANSFORMATION,
           }
         : {}
 
@@ -486,8 +499,9 @@ const uploadMedia = async (
         mediaType,
         sortOrder,
 
-        url:
-          result.secure_url,
+        url: isHeroImage
+          ? getHeroImageUrl(result)
+          : result.secure_url,
 
         publicId:
           result.public_id,
@@ -668,6 +682,9 @@ const createMediaUploadSignature = async (req, res, next) => {
         : HERO_UPLOAD_PUBLIC_ID_PREFIX
     }${randomUUID()}`
     const paramsToSign = { public_id: publicId, timestamp }
+    if (isHeroImage) {
+      paramsToSign.eager = HERO_EAGER_TRANSFORMATION
+    }
     const config = cloudinary.config()
 
     return res.status(200).json({
@@ -677,6 +694,9 @@ const createMediaUploadSignature = async (req, res, next) => {
         apiKey: config.api_key,
         timestamp,
         publicId,
+        ...(isHeroImage
+          ? { eager: HERO_EAGER_TRANSFORMATION }
+          : {}),
         signature: cloudinary.utils.api_sign_request(
           paramsToSign,
           config.api_secret,
@@ -857,7 +877,9 @@ const completeMediaUpload = async (req, res, next) => {
       title: title.trim(),
       description: description.trim(),
       mediaType,
-      url: resource.secure_url,
+      url: isHeroImage
+        ? getHeroImageUrl(resource)
+        : resource.secure_url,
       publicId,
       resourceType,
       sortOrder,

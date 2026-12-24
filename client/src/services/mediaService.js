@@ -309,6 +309,9 @@ const uploadToCloudinary = (
     formData.append('timestamp', String(signature.timestamp))
     formData.append('public_id', signature.publicId)
     formData.append('signature', signature.signature)
+    if (signature.eager) {
+      formData.append('eager', signature.eager)
+    }
 
     const request = new XMLHttpRequest()
     request.open(
@@ -407,6 +410,16 @@ const uploadSignedMedia = async (
         ? 'Please select a video.'
         : 'Please select a hero image.',
     )
+  }
+
+  if (mediaType === 'hero') {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      throw new Error('Hero image must be JPEG, PNG, or WebP.')
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Hero image size cannot exceed 5 MB.')
+    }
   }
 
   const signatureResponse = await fetchUploadApi(
