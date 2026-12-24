@@ -82,9 +82,9 @@ function MediaShowcase() {
             </div>
           </div>
 
-          <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-[var(--surface-soft)]">
-              <div className="relative aspect-[16/10] bg-[radial-gradient(circle_at_center,_rgba(155,139,199,0.16),_transparent_40%)]">
+          <div className="rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm lg:flex lg:min-h-0 lg:flex-col">
+            <div className="relative min-h-0 overflow-hidden rounded-[1.75rem] bg-[var(--surface-soft)] lg:flex-[7_1_0%]">
+              <div className="relative aspect-[16/10] bg-[radial-gradient(circle_at_center,_rgba(155,139,199,0.16),_transparent_40%)] lg:absolute lg:inset-0 lg:aspect-auto">
                 {loadingFeaturedVideo ? (
                   <div
                     className="absolute inset-0 flex items-center justify-center text-sm text-[var(--secondary-text)]"
@@ -96,7 +96,7 @@ function MediaShowcase() {
                   <video
                     key={String(featuredVideo._id)}
                     src={featuredVideo.url}
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-contain"
                     controls
                     preload="metadata"
                     playsInline
@@ -121,12 +121,12 @@ function MediaShowcase() {
                 )}
               </div>
             </div>
-            <div className="mt-5 text-left">
+            <div className="mt-5 text-left lg:mt-0 lg:flex-[3_1_0%] lg:pt-3">
               <p className="text-sm uppercase tracking-[0.25em] text-[var(--accent-purple)]">Featured video</p>
-              <p className="mt-3 text-xl font-semibold text-[var(--text-h)]">
+              <p className="mt-2 text-xl font-semibold text-[var(--text-h)]">
                 {featuredVideo?.title || 'No featured video selected'}
               </p>
-              <p className="mt-2 text-sm leading-6 text-[var(--secondary-text)]">
+              <p className="mt-1.5 text-sm leading-6 text-[var(--secondary-text)]">
                 {featuredVideo?.description ||
                   (featuredVideoError
                     ? 'The selected video is temporarily unavailable.'
