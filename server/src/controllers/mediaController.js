@@ -12,6 +12,15 @@ import createMediaDocument from '../models/Media.js'
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024 // 10 MB
 const MAX_VIDEO_SIZE = 100 * 1024 * 1024 // 100 MB
 
+const MAX_HERO_IMAGE_SIZE = 5 * 1024 * 1024 // 5 MB
+const ALLOWED_HERO_IMAGE_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]
+const HERO_STANDARD_WIDTH = 1050
+const HERO_STANDARD_HEIGHT = 1100
+
 // ============================================================
 // VALID MEDIA TYPES
 // ============================================================
@@ -185,6 +194,36 @@ const uploadMedia = async (
         ? 'video'
         : 'image'
 
+    const isHeroImage =
+      resourceType === 'image' &&
+      normalizeMediaType(
+        req.body.mediaType
+      ) === 'hero'
+
+    if (
+      isHeroImage &&
+      req.file.size > MAX_HERO_IMAGE_SIZE
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Hero image size cannot exceed 5 MB',
+      })
+    }
+
+    if (
+      isHeroImage &&
+      !ALLOWED_HERO_IMAGE_TYPES.includes(
+        req.file.mimetype
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'Hero image must be JPEG, PNG, or WebP',
+      })
+    }
+
     // ========================================================
     // CHECK FILE SIZE
     // ========================================================
@@ -353,10 +392,22 @@ const uploadMedia = async (
     // UPLOAD TO CLOUDINARY
     // ========================================================
 
+    const heroUploadOptions =
+      isHeroImage
+        ? {
+            transformation: {
+              width: HERO_STANDARD_WIDTH,
+              height: HERO_STANDARD_HEIGHT,
+              crop: 'limit',
+            },
+          }
+        : {}
+
     const result =
       await uploadToCloudinary(
         req.file.buffer,
-        resourceType
+        resourceType,
+        heroUploadOptions
       )
 
     uploadedCloudinaryPublicId =

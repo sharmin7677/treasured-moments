@@ -7,8 +7,10 @@ import {
   reorderHeroSlides,
   uploadMedia,
 } from '../services/mediaService.js'
+import { getHeroThumbnailUrl } from '../utils/heroImage.js'
 
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 function HeroSliderManager({ user }) {
   const [slides, setSlides] = useState([])
@@ -74,10 +76,10 @@ function HeroSliderManager({ user }) {
     const invalidFiles = []
 
     files.forEach((file) => {
-      if (!file.type.startsWith('image/')) {
-        invalidFiles.push(`${file.name}: not an image`)
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        invalidFiles.push(`${file.name}: use JPEG, PNG, or WebP`)
       } else if (file.size > MAX_IMAGE_SIZE) {
-        invalidFiles.push(`${file.name}: larger than 10 MB`)
+        invalidFiles.push(`${file.name}: larger than 5 MB`)
       } else {
         validFiles.push({
           file,
@@ -254,7 +256,7 @@ function HeroSliderManager({ user }) {
           <input
             id="hero-slider-files"
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             multiple
             onChange={handleFileSelection}
             disabled={uploading}
@@ -270,8 +272,8 @@ function HeroSliderManager({ user }) {
           </button>
         </div>
         <p className="mt-2 text-xs text-[var(--secondary-text)]">
-          Image files only, up to 10 MB each. Selected images are previewed
-          before upload.
+          JPEG, PNG, or WebP only, up to 5 MB each. Recommended size: 1050 ×
+          1100 px (21:22). Selected images are previewed before upload.
         </p>
 
         {pendingFiles.length > 0 && (
@@ -284,7 +286,7 @@ function HeroSliderManager({ user }) {
                 <img
                   src={previewUrl}
                   alt={`Preview of ${file.name}`}
-                  className="h-36 w-full object-cover"
+                  className="h-36 w-full object-cover object-[center_35%]"
                 />
                 <figcaption className="truncate px-3 py-2 text-xs text-[var(--secondary-text)]">
                   {file.name}
@@ -340,9 +342,9 @@ function HeroSliderManager({ user }) {
                 className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-soft)]"
               >
                 <img
-                  src={slide.url}
+                  src={getHeroThumbnailUrl(slide.url, 630)}
                   alt={slide.title || `Hero slide ${index + 1}`}
-                  className="h-48 w-full object-cover"
+                  className="h-48 w-full object-cover object-[center_35%]"
                 />
                 <div className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">

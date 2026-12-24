@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { getMediaByMediaType } from '../services/mediaService.js'
+import { getHeroImageSources } from '../utils/heroImage.js'
 import slide1 from '../assets/hero-slide-1.svg'
 import slide2 from '../assets/hero-slide-2.svg'
 import slide3 from '../assets/hero-slide-3.svg'
@@ -154,7 +155,13 @@ function HeroCarousel() {
                       <div className="absolute right-8 bottom-6 h-10 w-10 rounded-full bg-[rgba(155,139,199,0.18)]" />
                       <div className="hero-card-motion relative overflow-visible rounded-[30px] border border-white/90 bg-white shadow-[0_26px_70px_-24px_rgba(62,49,55,0.22)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-[1.02]">
                         <div className="relative overflow-hidden rounded-[30px]">
-                          <img src={slide.image} alt={slide.alt} className="h-[420px] w-full object-cover sm:h-[440px]" />
+                          <img
+                            {...getHeroImageSources(slide.image)}
+                            sizes="(min-width: 640px) 420px, min(420px, calc(100vw - 80px))"
+                            alt={slide.alt}
+                            decoding="async"
+                            className="aspect-[21/22] w-full object-cover object-[center_35%]"
+                          />
                         </div>
                         <div className="absolute -left-3 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-[1rem] shadow-sm">
                           ❤️
