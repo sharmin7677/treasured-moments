@@ -330,7 +330,7 @@ function FutureContentViewer({ category, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close content viewer"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-xl text-[var(--secondary-text)] transition hover:text-[var(--text-h)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
+            className="flex h-10 w-10 cursor-pointer shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-xl text-[var(--secondary-text)] transition hover:text-[var(--text-h)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
           >
             ×
           </button>
@@ -343,7 +343,7 @@ function FutureContentViewer({ category, onClose }) {
                 type="button"
                 key={option.id}
                 onClick={() => setSelectedCategory(option.id)}
-                className="group rounded-[1.5rem] border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
+                className="group cursor-pointer rounded-[1.5rem] border border-[var(--border)] bg-[var(--surface)] p-6 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
               >
                 <span
                   aria-hidden="true"
@@ -375,7 +375,7 @@ function FutureContentViewer({ category, onClose }) {
               <button
                 type="button"
                 onClick={handleBackFromEnvelope}
-                className="mt-4 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--text-h)] transition hover:bg-[var(--surface-soft)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
+                className="mt-4 cursor-pointer rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--text-h)] transition hover:bg-[var(--surface-soft)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
               >
                 ← Back to Words of Light
               </button>
@@ -403,7 +403,7 @@ function FutureContentViewer({ category, onClose }) {
                     type="button"
                     onClick={handleAccessRequest}
                     disabled={requestingAccess}
-                    className="mt-5 rounded-full bg-[var(--accent-purple)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-5 cursor-pointer rounded-full bg-[var(--accent-purple)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {requestingAccess ? 'Sending request...' : 'Request Access'}
                   </button>
@@ -412,7 +412,7 @@ function FutureContentViewer({ category, onClose }) {
                   <button
                     type="button"
                     onClick={loadAccessStatus}
-                    className="mt-5 rounded-full bg-[var(--accent-purple)] px-5 py-2.5 text-sm font-semibold text-white"
+                    className="mt-5 cursor-pointer rounded-full bg-[var(--accent-purple)] px-5 py-2.5 text-sm font-semibold text-white"
                   >
                     Try again
                   </button>
@@ -442,7 +442,7 @@ function FutureContentViewer({ category, onClose }) {
                   <button
                     type="button"
                     onClick={() => setReloadKey((key) => key + 1)}
-                    className="mt-4 rounded-full bg-[var(--accent-purple)] px-5 py-2 text-xs font-semibold text-white"
+                    className="mt-4 cursor-pointer rounded-full bg-[var(--accent-purple)] px-5 py-2 text-xs font-semibold text-white"
                   >
                     Try again
                   </button>
@@ -475,6 +475,10 @@ function FutureContentViewer({ category, onClose }) {
                   title={currentCategory?.title}
                   onNext={handleNext}
                   onBack={handleBackFromEnvelope}
+                  playMusic={
+                    selectedCategory === 'letters' ||
+                    selectedCategory === 'wish-cards'
+                  }
                 />
               )}
           </>

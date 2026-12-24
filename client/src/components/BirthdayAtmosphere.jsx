@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useBirthdayMusic } from '../contexts/BirthdayMusicContext.jsx'
 
 const viewportEdgeParticles = [
   { left: 3, top: 4, size: 2, delay: 0, duration: 8 },
@@ -50,64 +50,21 @@ function GlobalCornerParticles() {
   )
 }
 
-function AmbientBirthdayMusic() {
-  const audioRef = useRef(null)
-  const [isMuted, setIsMuted] = useState(false)
+function MusicControl() {
+  const { isMuted, isPlaying, toggleMute } = useBirthdayMusic()
 
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return undefined
-
-    audio.volume = 0.14
-
-    let started = false
-    let playbackRequested = false
-
-    const startMusic = () => {
-      if (started || playbackRequested) return
-
-      playbackRequested = true
-      audio.play().then(
-        () => {
-          started = true
-        },
-        (error) => {
-          playbackRequested = false
-          console.error('Could not start the background music.', error)
-        },
-      )
-    }
-
-    window.addEventListener('pointerdown', startMusic)
-    window.addEventListener('keydown', startMusic)
-
-    return () => {
-      window.removeEventListener('pointerdown', startMusic)
-      window.removeEventListener('keydown', startMusic)
-      audio.pause()
-      audio.currentTime = 0
-    }
-  }, [])
+  if (!isPlaying) return null
 
   return (
-    <>
-      <audio
-        ref={audioRef}
-        src="/audio/dreamy-peaceful-piano.mp3"
-        loop
-        preload="none"
-        muted={isMuted}
-      />
-      <button
-        type="button"
-        className="birthday-music-control"
-        onClick={() => setIsMuted((muted) => !muted)}
-        aria-label={isMuted ? 'Unmute background music' : 'Mute background music'}
-        aria-pressed={isMuted}
-      >
-        {isMuted ? 'Unmute music' : 'Mute music'}
-      </button>
-    </>
+    <button
+      type="button"
+      className="birthday-music-control"
+      onClick={toggleMute}
+      aria-label={isMuted ? 'Unmute background music' : 'Mute background music'}
+      aria-pressed={isMuted}
+    >
+      {isMuted ? 'Unmute music' : 'Mute music'}
+    </button>
   )
 }
 
@@ -115,7 +72,7 @@ function BirthdayAtmosphere() {
   return (
     <>
       <GlobalCornerParticles />
-      <AmbientBirthdayMusic />
+      <MusicControl />
     </>
   )
 }

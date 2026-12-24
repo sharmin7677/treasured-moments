@@ -544,6 +544,7 @@ code {
 }
 
 .envelope-open-button {
+  cursor: pointer;
   position: absolute;
   z-index: 5;
   bottom: 82px;

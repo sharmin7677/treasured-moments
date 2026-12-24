@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+
+import { useBirthdayMusic } from '../contexts/BirthdayMusicContext.jsx'
 
 function EnvelopeCardImage({ image, title }) {
   const [imageLoaded, setImageLoaded] = useState(false)
@@ -37,8 +39,33 @@ function EnvelopeCardImage({ image, title }) {
   )
 }
 
-function EnvelopeAnimation({ image, title, onNext, onBack }) {
+function EnvelopeAnimation({ image, title, onNext, onBack, playMusic = false }) {
   const [isOpen, setIsOpen] = useState(false)
+  const { playTrack, stop } = useBirthdayMusic()
+
+  useEffect(() => {
+    if (!playMusic) return undefined
+    return () => stop()
+  }, [playMusic, stop])
+
+  // Music starts only on an intentional card-open interaction.
+  const handleOpen = () => {
+    if (playMusic) playTrack('letter')
+    setIsOpen(true)
+  }
+
+  // Switching cards stops the previous playback before starting the new one.
+  const handleNext = () => {
+    if (playMusic && isOpen) {
+      playTrack('letter')
+    }
+    onNext?.()
+  }
+
+  const handleBack = () => {
+    if (playMusic) stop()
+    onBack?.()
+  }
 
   return (
     <div className="mt-6">
@@ -60,7 +87,7 @@ function EnvelopeAnimation({ image, title, onNext, onBack }) {
         {!isOpen && (
           <button
             type="button"
-            onClick={() => setIsOpen(true)}
+            onClick={handleOpen}
             className="envelope-open-button"
             aria-label={`Open ${title || 'image card'} envelope`}
           >
@@ -79,15 +106,15 @@ function EnvelopeAnimation({ image, title, onNext, onBack }) {
         <div className="mt-4 flex flex-col-reverse justify-between gap-3 sm:flex-row">
           <button
             type="button"
-            onClick={onBack}
-            className="rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-5 py-2.5 text-sm font-semibold text-[var(--text-h)] transition hover:bg-[var(--surface-alt)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
+            onClick={handleBack}
+            className="cursor-pointer rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-5 py-2.5 text-sm font-semibold text-[var(--text-h)] transition hover:bg-[var(--surface-alt)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)]"
           >
             ← Back
           </button>
           <button
             type="button"
-            onClick={onNext}
-            className="rounded-full bg-[var(--accent-purple)] px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)] focus:ring-offset-2"
+            onClick={handleNext}
+            className="cursor-pointer rounded-full bg-[var(--accent-purple)] px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[var(--accent-purple)] focus:ring-offset-2"
           >
             Next card →
           </button>

@@ -38,6 +38,7 @@ import AdminDashboard from './pages/AdminDashboard.jsx'
 // ============================================================
 
 import { useAuth } from './contexts/AuthContext.jsx'
+import { BirthdayMusicProvider } from './contexts/BirthdayMusicContext.jsx'
 
 // ============================================================
 // SCROLL TO TOP
@@ -256,35 +257,37 @@ function AppContent() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BirthdayMusicProvider>
+      <BrowserRouter>
 
-      <AppContent />
+        <AppContent />
 
-      {/* ======================================================
-          GLOBAL TOAST
-          
-          Login success:
-          "Login successful! ❤️"
-          
-          Position:
-          Top center
-          
-          Duration:
-          1.5 seconds
-      ====================================================== */}
+        {/* ======================================================
+            GLOBAL TOAST
+            
+            Login success:
+            "Login successful! ❤️"
+            
+            Position:
+            Top center
+            
+            Duration:
+            1.5 seconds
+        ====================================================== */}
 
-      <ToastContainer
-        position="top-center"
-        autoClose={1500}
-        newestOnTop
-        pauseOnHover
-        closeOnClick
-        draggable
-        theme="light"
-        hideProgressBar={false}
-      />
+        <ToastContainer
+          position="top-center"
+          autoClose={1500}
+          newestOnTop
+          pauseOnHover
+          closeOnClick
+          draggable
+          theme="light"
+          hideProgressBar={false}
+        />
 
-    </BrowserRouter>
+      </BrowserRouter>
+    </BirthdayMusicProvider>
   )
 }
 
